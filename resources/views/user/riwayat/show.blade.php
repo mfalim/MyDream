@@ -30,7 +30,7 @@
     $paymentLabel = match (true) {
         $isPaid => 'Lunas',
         $verificationAmount > 0 => 'Menunggu verifikasi',
-        $midtransPendingAmount > 0 => 'Menunggu pembayaran Midtrans',
+        $midtransPendingAmount > 0 => 'Menunggu pembayaran',
         $latestPayment?->status === 'rejected' && $paidAmount > 0 => 'Pelunasan gagal',
         $latestPayment?->status === 'rejected' => 'Pembayaran gagal',
         $paidAmount > 0 => 'DP terverifikasi',
@@ -104,7 +104,7 @@
                 <div class="wo-section-head">
                     <div>
                         <span class="wo-eyebrow">Pembayaran Instan</span>
-                        <h2>Bayar via Midtrans</h2>
+                        <h2>Pembayaran Online</h2>
                     </div>
                     <span class="wo-badge wo-badge-green"><i class="bi bi-shield-check"></i> Verifikasi Otomatis</span>
                 </div>
@@ -132,7 +132,7 @@
                     <div class="history-pay-action-wrap">
                         <p id="midtrans-payment-error" class="history-inline-error d-none" role="alert"></p>
                         <button type="button" class="wo-btn wo-btn-dark history-midtrans-btn" id="midtrans-pay-button">
-                            <i class="bi bi-credit-card-2-front"></i> Bayar Sekarang via Midtrans
+                            <i class="bi bi-credit-card-2-front"></i> Bayar Sekarang
                         </button>
                         <small class="history-muted">Mendukung QRIS, Virtual Account (BCA, BNI, BRI, Mandiri), GoPay, ShopeePay, dan Kartu.</small>
                     </div>
@@ -209,12 +209,12 @@
                 <div><span>Sudah dibayar</span><strong>Rp {{ number_format($paidAmount, 0, ',', '.') }}</strong></div>
                 <div><span>Sisa pembayaran</span><strong>Rp {{ number_format($remainingAmount, 0, ',', '.') }}</strong></div>
                 @if($verificationAmount > 0)<div><span>Menunggu verifikasi manual</span><strong>Rp {{ number_format($verificationAmount, 0, ',', '.') }}</strong></div>@endif
-                @if($midtransPendingAmount > 0)<div><span>Transaksi Midtrans berjalan</span><strong>Rp {{ number_format($midtransPendingAmount, 0, ',', '.') }}</strong></div>@endif
+                @if($midtransPendingAmount > 0)<div><span>Transaksi sedang berjalan</span><strong>Rp {{ number_format($midtransPendingAmount, 0, ',', '.') }}</strong></div>@endif
             </div>
             @forelse($booking->payments as $payment)
                 @php
                     $statusClass = $payment->status === 'verified' ? 'wo-badge-green' : (in_array($payment->status, ['pending', 'initiated'], true) ? 'wo-badge-gold' : ($payment->status === 'rejected' ? 'wo-badge-red' : 'wo-badge-neutral'));
-                    $methodLabel = $payment->method === 'midtrans' ? 'Midtrans' : ucfirst(str_replace('_', ' ', $payment->method));
+                    $methodLabel = $payment->method === 'midtrans' ? 'Pembayaran Online' : ucfirst(str_replace('_', ' ', $payment->method));
                 @endphp
                 <article class="history-payment-row">
                     <div>
@@ -311,7 +311,7 @@
                             throw new Error(result.message || 'Tidak dapat menyiapkan pembayaran.');
                         }
                         if (!window.snap) {
-                            throw new Error('Layanan Midtrans belum siap. Muat ulang halaman lalu coba lagi.');
+                            throw new Error('Layanan pembayaran belum siap. Muat ulang halaman lalu coba lagi.');
                         }
 
                         window.snap.pay(result.token, {
@@ -320,7 +320,7 @@
                                 setTimeout(() => window.location.reload(), 800);
                             },
                             onPending: () => {
-                                showMsg('Instruksi pembayaran Midtrans telah dibuat. Selesaikan pembayaran lalu muat ulang halaman.');
+                                showMsg('Instruksi pembayaran telah dibuat. Selesaikan pembayaran lalu muat ulang halaman.');
                                 button.disabled = false;
                                 button.innerHTML = originalHtml;
                             },

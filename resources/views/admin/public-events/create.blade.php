@@ -11,8 +11,11 @@
 <div class="cms-container">
     <div class="cms-form-card mx-auto">
         <div class="cms-form-header">
-            <h2>Tambah Event Publik</h2>
-            <p>Event yang dibuat di sini akan dipublikasikan ke halaman <strong>/event</strong> di website publik MyDream.</p>
+            <div>
+                <div class="cms-eyebrow">KONTEN WEBSITE</div>
+                <h2>Tambah Event Publik</h2>
+                <p>Event yang dibuat di sini akan dipublikasikan ke halaman <strong>/event</strong> di website publik MyDream.</p>
+            </div>
         </div>
 
         <form action="{{ route('admin.public-events.store') }}" method="POST" enctype="multipart/form-data">

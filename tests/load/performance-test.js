@@ -3,9 +3,17 @@ import { check, group, sleep } from 'k6';
 import { Trend } from 'k6/metrics';
 
 /**
- * MyDream Wedding Organizer - Full k6 Load & Stress Test
+ * MyDream Wedding Organizer - All-in-One k6 Performance Testing Suite
  *
- * Cakupan lengkap:
+ * Profil pengujian (pilih lewat -e PROFILE=...):
+ *   1. smoke      : Cek fungsi & baseline ringan (5 VU, ~35 detik)
+ *   2. load       : Beban normal hingga ramai (20 -> 50 VU, ~3 menit) [default]
+ *   3. stress     : Beban tinggi di atas kapasitas normal (30 -> 80 -> 150 VU, ~3 menit)
+ *   4. spike      : Lonjakan trafik mendadak & uji pemulihan/recovery (10 -> 150 -> 10 VU, ~2 menit)
+ *   5. soak       : Ketahanan beban stabil jangka panjang / endurance (25 VU, default 10m; ubah via -e SOAK_DURATION=30m)
+ *   6. breakpoint : Pencarian batas kapasitas maksimum server (20 -> 60 -> 100 -> 150 -> 200 -> 250 VU)
+ *
+ * Cakupan lengkap (8 grup: Web Publik, Client, Member, Vendor, Admin + Mobile API Publik, Client, Member):
  *   1. Web Publik           : /, /store, /paket, /vendor, /inspirasi, /event, /blog, /tentang-kami, /login, /user/explore-vendor
  *   2. Web Client           : /user/dashboard, /user/konfirmasi-vendor, /user/rundown-timeline, /user/ulasan,
  *                             /user/riwayat-pembelian, /user/tagihan, /user/inspirasi, /user/cart
@@ -17,28 +25,25 @@ import { Trend } from 'k6/metrics';
  *   6. Mobile API Publik    : /api/home, /api/about, /api/catalog, /api/catalog/categories, /api/catalog/packages,
  *                             /api/store, /api/content/articles, /api/content/events, /api/content/inspirations
  *   7. Mobile API Client    : /api/client/dashboard, /api/client/profile, /api/client/bookings, /api/client/events,
- *                             /api/client/reviews, /api/cart, /api/me
- *   8. Mobile API Member    : /api/member/dashboard, /api/me
- *   (Mobile API tidak menguji Admin & Vendor sesuai arsitektur Mobile_MyDream)
+ *                             /api/client/reviews, /api/cart, /api/notifications, /api/me
+ *   8. Mobile API Member    : /api/member/dashboard, /api/notifications, /api/me
  *
- * Cara pakai:
- *   # Smoke test cepat (5 VU, ~35 detik):
- *   k6 run -e BASE_URL=https://domain-vps.com -e PROFILE=smoke tests/load/k6-load-test.js
+ * Contoh jalankan:
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=smoke tests/load/performance-test.js
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=load tests/load/performance-test.js
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=stress tests/load/performance-test.js
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=spike tests/load/performance-test.js
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=soak -e SOAK_DURATION=10m tests/load/performance-test.js
+ *   k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=breakpoint tests/load/performance-test.js
  *
- *   # Load test penuh semua role (Web + Mobile API):
- *   k6 run -e BASE_URL=https://domain-vps.com \
- *     -e ADMIN_LOGIN=admin@email.com -e ADMIN_PASSWORD=pass \
- *     -e CLIENT_LOGIN=client@email.com -e CLIENT_PASSWORD=pass \
- *     -e MEMBER_LOGIN=member@email.com -e MEMBER_PASSWORD=pass \
- *     -e VENDOR_LOGIN=vendor@email.com -e VENDOR_PASSWORD=pass \
- *     tests/load/k6-load-test.js
- *
- *   # Stress test (30 -> 80 -> 150 VU):
- *   k6 run -e BASE_URL=https://domain-vps.com -e PROFILE=stress tests/load/k6-load-test.js
+ * Tips Grafana Dashboard (real-time):
+ *   K6_WEB_DASHBOARD=true k6 run -e BASE_URL=https://mydreamorganizer.duckdns.org -e PROFILE=spike tests/load/performance-test.js
  */
 
-const BASE_URL = (__ENV.BASE_URL || 'https://127.0.0.1:8000').replace(/\/+$/, '');
+const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 const PROFILE = (__ENV.PROFILE || 'load').toLowerCase();
+const SOAK_DURATION = __ENV.SOAK_DURATION || '10m';
+const SOAK_VUS = Number(__ENV.SOAK_VUS || 25);
 
 const PROFILES = {
     smoke: [
@@ -58,6 +63,61 @@ const PROFILES = {
         { duration: '1m', target: 150 },
         { duration: '30s', target: 0 },
     ],
+    spike: [
+        { duration: '20s', target: 10 },
+        { duration: '10s', target: 150 },
+        { duration: '45s', target: 150 },
+        { duration: '10s', target: 10 },
+        { duration: '45s', target: 10 },
+        { duration: '10s', target: 0 },
+    ],
+    soak: [
+        { duration: '1m', target: SOAK_VUS },
+        { duration: SOAK_DURATION, target: SOAK_VUS },
+        { duration: '30s', target: 0 },
+    ],
+    breakpoint: [
+        { duration: '30s', target: 20 },
+        { duration: '45s', target: 60 },
+        { duration: '45s', target: 100 },
+        { duration: '45s', target: 150 },
+        { duration: '45s', target: 200 },
+        { duration: '45s', target: 250 },
+        { duration: '30s', target: 0 },
+    ],
+};
+
+const THRESHOLDS_BY_PROFILE = {
+    smoke: {
+        http_req_failed: ['rate<0.01'],
+        mydream_web_public_duration: ['p(95)<1200'],
+        mydream_api_public_duration: ['p(95)<600'],
+    },
+    load: {
+        http_req_failed: ['rate<0.01'],
+        mydream_web_public_duration: ['p(95)<1500'],
+        mydream_api_public_duration: ['p(95)<800'],
+    },
+    stress: {
+        http_req_failed: ['rate<0.05'],
+        mydream_web_public_duration: ['p(95)<3000'],
+        mydream_api_public_duration: ['p(95)<1500'],
+    },
+    spike: {
+        http_req_failed: ['rate<0.05'],
+        mydream_web_public_duration: ['p(95)<3000'],
+        mydream_api_public_duration: ['p(95)<1500'],
+    },
+    soak: {
+        http_req_failed: ['rate<0.01'],
+        mydream_web_public_duration: ['p(95)<1500'],
+        mydream_api_public_duration: ['p(95)<800'],
+    },
+    breakpoint: {
+        http_req_failed: [{ threshold: 'rate<0.15', abortOnFail: true, delayAbortEval: '30s' }],
+        mydream_web_public_duration: ['p(95)<5000'],
+        mydream_api_public_duration: ['p(95)<2500'],
+    },
 };
 
 const webPublicDuration = new Trend('mydream_web_public_duration', true);
@@ -71,11 +131,7 @@ const apiMemberDuration = new Trend('mydream_api_member_duration', true);
 
 export const options = {
     stages: PROFILES[PROFILE] || PROFILES.load,
-    thresholds: {
-        http_req_failed: ['rate<0.01'],
-        mydream_web_public_duration: ['p(95)<1500'],
-        mydream_api_public_duration: ['p(95)<800'],
-    },
+    thresholds: THRESHOLDS_BY_PROFILE[PROFILE] || THRESHOLDS_BY_PROFILE.load,
 };
 
 function loginApi(login, password) {
@@ -283,6 +339,7 @@ export default function (data) {
                 '/api/client/events',
                 '/api/client/reviews',
                 '/api/cart',
+                '/api/notifications',
                 '/api/me',
             ],
             data.clientApiToken,
@@ -294,7 +351,7 @@ export default function (data) {
     if (data.memberApiToken) {
         hitApiGroup(
             'Mobile API Member',
-            ['/api/member/dashboard', '/api/me'],
+            ['/api/member/dashboard', '/api/notifications', '/api/me'],
             data.memberApiToken,
             apiMemberDuration
         );

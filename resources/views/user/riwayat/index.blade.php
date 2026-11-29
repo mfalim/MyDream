@@ -42,7 +42,7 @@
                         $isPaid => 'Lunas',
                         $paidAmount > 0 && $verificationAmount > 0 => 'DP Terbayar · Pelunasan Diverifikasi',
                         $verificationAmount > 0 => 'Menunggu verifikasi',
-                        $midtransPendingAmount > 0 => 'Menunggu pembayaran Midtrans',
+                        $midtransPendingAmount > 0 => 'Menunggu pembayaran',
                         $latestPayment?->status === 'rejected' && $paidAmount > 0 => 'Pelunasan gagal',
                         $latestPayment?->status === 'rejected' => 'Pembayaran gagal',
                         $paidAmount > 0 => 'DP terverifikasi (' . $pSummary['percent_paid'] . '%)',

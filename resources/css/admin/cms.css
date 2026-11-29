@@ -18,15 +18,11 @@
 }
 .cms-header h2 {
     margin: 0 0 6px;
-    color: #173f39;
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.2;
 }
 .cms-header p {
     margin: 0;
-    color: #556b62;
-    font-size: 14.5px;
+    color: #7A6760;
+    font-size: 14px;
     line-height: 1.5;
 }
 .cms-header-actions {
@@ -341,8 +337,9 @@
     transition: all 0.2s;
 }
 .btn-emerald:hover {
-    background: #052c27;
-    color: #E2BE82;
+    background: #5C1620;
+    border-color: #5C1620;
+    color: #ffffff;
 }
 .btn-outline-web {
     background: #ffffff;
@@ -415,15 +412,16 @@
 .cms-form-card {
     background: #ffffff;
     border: 1px solid #E8D8CC;
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: 0 4px 16px rgba(92, 22, 32, 0.04);
     padding: 28px 32px;
     max-width: 900px;
+    font-family: var(--wo-font-sans);
 }
 .cms-form-header {
     margin-bottom: 24px;
     padding-bottom: 16px;
-    border-bottom: 1px solid #eef3f1;
+    border-bottom: 1px solid #f0e4da;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -432,14 +430,39 @@
 }
 .cms-form-header h2 {
     margin: 0 0 6px;
-    color: #173f39;
-    font-size: 28px;
-    font-weight: 700;
 }
 .cms-form-header p {
     margin: 0;
-    color: #556b62;
-    font-size: 14.5px;
+    color: #7A6760;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.cms-form-card .form-label {
+    font-family: var(--wo-font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #2B211C;
+    margin-bottom: 6px;
+}
+.cms-form-card .form-control,
+.cms-form-card .form-select {
+    font-family: var(--wo-font-sans);
+    font-size: 14px;
+    color: #2B211C;
+    border-color: #E5D6C9;
+    border-radius: 10px;
+    padding: 10px 13px;
+}
+.cms-form-card .form-control:focus,
+.cms-form-card .form-select:focus {
+    border-color: #7A1F2B;
+    box-shadow: 0 0 0 0.2rem rgba(122, 31, 43, 0.12);
+}
+.cms-form-card small,
+.cms-form-card .small {
+    font-family: var(--wo-font-sans);
+    font-size: 12.5px;
+    color: #7A6760;
 }
 
 @media (max-width: 991px) {
@@ -527,19 +550,19 @@
    FORM LINKED EVENT & VENDOR COMPONENTS
    ========================================================================== */
 .linked-event-box {
-    background: #edf4f1;
-    border: 1px solid #c2dbd0;
+    background: #FCF8F4;
+    border: 1px solid #E8D8CC;
 }
 .vendor-auto-box {
-    background: #f7faf9;
-    border: 1px solid #c2dbd0;
+    background: #FCF8F4;
+    border: 1px solid #E8D8CC;
 }
 .vendor-auto-badge {
     background: #ffffff;
     color: #7A1F2B;
-    border: 1px solid #a4c4b7;
+    border: 1px solid #e4c9cd;
     font-size: 12.5px;
-    font-weight: 500;
+    font-weight: 600;
 }
 .btn-emerald-sm {
     background: #7A1F2B;
@@ -556,7 +579,8 @@
     transition: all 0.2s;
 }
 .btn-emerald-sm:hover {
-    background: #052c27;
-    color: #E2BE82;
+    background: #5C1620;
+    border-color: #5C1620;
+    color: #ffffff;
 }
 

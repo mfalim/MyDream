@@ -67,8 +67,8 @@
 </div>
 
 <div class="mb-4">
-    <label class="form-label fw-bold" for="eventTitleInput">Judul Event Promosi <span class="text-danger">*</span></label>
-    <input type="text" name="title" id="eventTitleInput" class="form-control form-control-lg" value="{{ old('title', $event->title ?? $defaultTitle) }}" placeholder="Contoh: Pernikahan Fattahul Alim & Lia Bilqis - Resepsi Adat Modern" required>
+    <label class="form-label" for="eventTitleInput">Judul Event Promosi <span class="text-danger">*</span></label>
+    <input type="text" name="title" id="eventTitleInput" class="form-control" value="{{ old('title', $event->title ?? $defaultTitle) }}" placeholder="Contoh: Pernikahan Fattahul Alim & Lia Bilqis - Resepsi Adat Modern" required>
     <small class="text-muted">Judul ini yang akan tampil sebagai tajuk utama pada banner & kartu event di website publik.</small>
 </div>
 

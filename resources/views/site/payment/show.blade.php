@@ -72,7 +72,7 @@
                 @if ($pending > 0)
                     <div class="rounded-3xl bg-gold/10 p-6 text-sm text-ink/70">
                         <p class="font-display text-lg font-semibold text-ink">Ada pembayaran menunggu verifikasi ({{ \App\Support\Format::rupiah($pending) }})</p>
-                        <p class="mt-1">Tim MyDream akan memeriksa pembayaran Anda dan mengonfirmasi statusnya. Jika Anda membayar lewat Midtrans, status akan otomatis diperbarui.</p>
+                        <p class="mt-1">Tim MyDream akan memeriksa pembayaran Anda dan mengonfirmasi statusnya. Jika Anda membayar secara online, status akan otomatis diperbarui.</p>
                         <x-site.button :href="\App\Support\Format::waLink(config('mydream.whatsapp'), 'Halo MyDream, saya sudah melakukan pembayaran untuk reservasi #' . $booking->id . ($booking->invoice_number ? ' (' . $booking->invoice_number . ')' : '') . '.')" size="sm" class="mt-4">Konfirmasi via WhatsApp</x-site.button>
                     </div>
                 @endif
@@ -113,18 +113,18 @@
                         <div class="space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h2 class="font-display text-lg font-semibold">2. Pembayaran via Midtrans</h2>
-                                    <p class="text-xs text-ink/60">Pilih metode pembayaran (QRIS, Virtual Account BCA/BNI/BRI/Mandiri, GoPay, ShopeePay, atau Kartu) melalui Midtrans.</p>
+                                    <h2 class="font-display text-lg font-semibold">2. Pembayaran Online</h2>
+                                    <p class="text-xs text-ink/60">Pilih metode pembayaran (QRIS, Virtual Account BCA/BNI/BRI/Mandiri, GoPay, ShopeePay, atau Kartu) secara online dan aman.</p>
                                 </div>
-                                <x-site.badge variant="category">Midtrans Gateway</x-site.badge>
+                                <x-site.badge variant="category">Verifikasi Otomatis</x-site.badge>
                             </div>
 
-                            {{-- BAYAR INSTAN MIDTRANS --}}
+                            {{-- BAYAR INSTAN ONLINE --}}
                             <div id="method-panel-midtrans" class="space-y-3 rounded-2xl border border-black/10 bg-cream/40 p-5"
                                  data-pay-url="{{ route('payment.pay', $booking->id) }}" data-csrf="{{ csrf_token() }}">
-                                <p class="text-xs text-ink/70">Status pembayaran akan terverifikasi secara otomatis setelah transaksi Midtrans Anda berhasil diselesaikan.</p>
+                                <p class="text-xs text-ink/70">Status pembayaran akan terverifikasi secara otomatis setelah pembayaran Anda berhasil diselesaikan.</p>
                                 <p id="midtrans-payment-error" class="hidden rounded-xl bg-maroon-light p-3 text-sm text-maroon" role="alert"></p>
-                                <x-site.button type="button" size="lg" class="w-full" id="midtrans-pay-button">Bayar Sekarang via Midtrans</x-site.button>
+                                <x-site.button type="button" size="lg" class="w-full" id="midtrans-pay-button">Bayar Sekarang</x-site.button>
                             </div>
 
                             {{-- UNGGAH BUKTI PEMBAYARAN (OPSIONAL) --}}
@@ -137,7 +137,7 @@
                                     <p class="font-display text-base font-semibold text-ink">Unggah Foto Bukti Pembayaran <span class="text-xs font-normal text-ink/50">(Opsional)</span></p>
                                     <x-site.badge variant="neutral">Opsional</x-site.badge>
                                 </div>
-                                <p class="text-xs text-ink/60">Tidak wajib. Jika ingin melampirkan screenshot atau struk bukti pembayaran Midtrans sebagai arsip tambahan, Anda dapat mengunggahnya di sini.</p>
+                                <p class="text-xs text-ink/60">Tidak wajib. Jika ingin melampirkan screenshot atau struk bukti pembayaran sebagai arsip tambahan, Anda dapat mengunggahnya di sini.</p>
 
                                 <div>
                                     <label for="proof" class="text-xs font-medium text-ink/60">File foto/struk bukti pembayaran (JPG/PNG/PDF, maks. 4 MB)</label>
@@ -165,7 +165,7 @@
                                         <p class="text-xs text-ink/50">
                                             {{ $payment->created_at->locale('id')->translatedFormat('d F Y, H:i') }}
                                             @if ($payment->method === 'midtrans')
-                                                · Midtrans · {{ $transactionStatusLabels[$payment->transaction_status] ?? 'Status diperbarui' }}
+                                                · Pembayaran Online · {{ $transactionStatusLabels[$payment->transaction_status] ?? 'Status diperbarui' }}
                                             @endif
                                             @if ($payment->proof_url) · <a href="{{ $payment->proof_url }}" target="_blank" class="text-maroon hover:underline">Lihat bukti</a> @endif
                                         </p>
@@ -287,21 +287,21 @@
 
                             window.snap.pay(result.token, {
                                 onSuccess: function () {
-                                    errorBox.textContent = 'Pembayaran Midtrans berhasil! Menyinkronkan status pembayaran...';
+                                    errorBox.textContent = 'Pembayaran berhasil! Menyinkronkan status pembayaran...';
                                     errorBox.classList.remove('hidden');
                                     window.setTimeout(function () { window.location.reload(); }, 800);
                                 },
                                 onPending: function () {
-                                    errorBox.textContent = 'Instruksi pembayaran Midtrans telah dibuat. Selesaikan pembayaran lalu muat ulang halaman ini.';
+                                    errorBox.textContent = 'Instruksi pembayaran telah dibuat. Selesaikan pembayaran lalu muat ulang halaman ini.';
                                     errorBox.classList.remove('hidden');
                                     button.disabled = false;
-                                    button.textContent = 'Bayar Sekarang via Midtrans';
+                                    button.textContent = 'Bayar Sekarang';
                                 },
                                 onError: function () {
-                                    errorBox.textContent = 'Pembayaran belum berhasil. Silakan coba lagi atau pilih metode Midtrans lainnya.';
+                                    errorBox.textContent = 'Pembayaran belum berhasil. Silakan coba lagi atau pilih metode pembayaran lainnya.';
                                     errorBox.classList.remove('hidden');
                                     button.disabled = false;
-                                    button.textContent = 'Bayar Sekarang via Midtrans';
+                                    button.textContent = 'Bayar Sekarang';
                                 },
                                 onClose: function () {
                                     window.location.reload();
@@ -311,7 +311,7 @@
                             errorBox.textContent = error.message || 'Terjadi kesalahan saat menyiapkan pembayaran.';
                             errorBox.classList.remove('hidden');
                             button.disabled = false;
-                            button.textContent = 'Bayar Sekarang via Midtrans';
+                            button.textContent = 'Bayar Sekarang';
                         }
                     });
                 })();
