@@ -85,12 +85,12 @@
                             <tbody>
                                 <tr>
                                     <td>{{ $event->name }}</td>
-                                    <td>{{ $event->event_type ? ucfirst(str_replace('_', ' ', $event->event_type)) : '-' }}</td>
+                                    <td>{{ $event->event_type ? \App\Support\Label::eventType($event->event_type) : '-' }}</td>
                                     <td>{{ $event->event_date?->format('d/m/Y') ?? '-' }}</td>
                                     <td>{{ $event->guest_count ?? '-' }}</td>
                                     <td>{{ $event->start_time ? \Illuminate\Support\Carbon::parse($event->start_time)->format('H:i') : '-' }}</td>
                                     <td>{{ $event->end_time ? \Illuminate\Support\Carbon::parse($event->end_time)->format('H:i') : '-' }}</td>
-                                    <td>{{ ucfirst($event->status ?? '-') }}</td>
+                                    <td>{{ \App\Support\Label::status($event->status ?? '-') }}</td>
                                 </tr>
                             </tbody>
                         </table>

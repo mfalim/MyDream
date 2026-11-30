@@ -33,7 +33,7 @@ class PackageController extends Controller
         }
         $package->save();
         if (array_key_exists('vendors', $data)) {
-            $package->vendors()->syncWithPivotValues($data['vendors'] ?? [], ['status' => 'active']);
+            $package->vendors()->sync($data['vendors'] ?? []);
         }
         $package->refresh();
 
@@ -55,7 +55,7 @@ class PackageController extends Controller
         unset($data['vendors']);
         $package->fill($data)->save();
         if ($vendors !== null) {
-            $package->vendors()->syncWithPivotValues($vendors, ['status' => 'active']);
+            $package->vendors()->sync($vendors);
         }
 
         return response()->json(['data' => $package->refresh()]);

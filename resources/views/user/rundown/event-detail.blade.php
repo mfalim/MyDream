@@ -35,7 +35,7 @@
         <section class="rd-event-overview">
             <div class="rd-hero" style="background-image: linear-gradient(180deg, rgba(92,22,32,0.18), rgba(92,22,32,0.88)){{ $event->photo ? ", url('" . \App\Support\Media::url($event->photo) . "')" : '' }};">
                 <span class="rd-hero-status {{ \Illuminate\Support\Carbon::parse($event->event_date)->isToday() ? '' : 'rd-status-scheduled' }}">
-                    <i class="bi bi-record-circle-fill"></i> {{ \Illuminate\Support\Carbon::parse($event->event_date)->isToday() ? 'Sedang Berlangsung (Live)' : ucfirst($event->status ?? 'Terjadwal') }}
+                    <i class="bi bi-record-circle-fill"></i> {{ \Illuminate\Support\Carbon::parse($event->event_date)->isToday() ? 'Sedang Berlangsung (Live)' : \App\Support\Label::status($event->status ?? 'Terjadwal') }}
                 </span>
                 <span class="rd-hero-time"><i class="bi bi-clock"></i> {{ $timeRange }}</span>
                 <div class="rd-hero-bottom">
@@ -70,9 +70,9 @@
                         @endforelse
                     </section>
                     <section class="wo-card rd-overview-card">
-                        <div class="wo-section-head"><div><span class="wo-eyebrow"><i class="bi bi-shield-check"></i> Informasi Booking</span><h2>Ringkasan Kontrak</h2></div><span class="wo-badge wo-badge-neutral">{{ ucfirst($booking?->status ?? 'Belum tersedia') }}</span></div>
+                        <div class="wo-section-head"><div><span class="wo-eyebrow"><i class="bi bi-shield-check"></i> Informasi Booking</span><h2>Ringkasan Kontrak</h2></div><span class="wo-badge wo-badge-neutral">{{ \App\Support\Label::status($booking?->status ?? 'Belum tersedia') }}</span></div>
                         <div class="rd-finance-total"><span>Total Nilai Kontrak</span><strong>Rp {{ number_format($total, 0, ',', '.') }}</strong></div>
-                        <div class="rd-finance-row"><span>Status Booking</span><strong>{{ ucfirst($booking?->status ?? 'Belum tersedia') }}</strong></div>
+                        <div class="rd-finance-row"><span>Status Booking</span><strong>{{ \App\Support\Label::status($booking?->status ?? 'Belum tersedia') }}</strong></div>
                         <div class="rd-finance-row"><span>Alamat Venue</span><strong>{{ $booking?->venue_address ?? 'Belum tersedia' }}</strong></div>
                     </section>
                 </div>
@@ -82,7 +82,7 @@
                         <div class="wo-section-head"><div><span class="wo-eyebrow">Kolaborasi Acara</span><h2>Vendor Terpasang</h2></div><span class="wo-badge wo-badge-green">{{ $vendors->count() }} Vendor</span></div>
                         <div class="rd-vendor-list">
                             @forelse ($vendors as $schedule)
-                                <div class="rd-vendor-item"><div class="rd-vendor-top"><strong>{{ $schedule->vendor->name }}</strong><span class="wo-badge {{ $schedule->status === 'approved' ? 'wo-badge-green' : 'wo-badge-gold' }}">{{ ucfirst($schedule->status ?? 'pending') }}</span></div><span class="rd-vendor-desc"><i class="bi bi-shop"></i> {{ $schedule->activity }}@if($schedule->vendor->category) • {{ $schedule->vendor->category->name }}@endif</span><div class="rd-vendor-footer"><span>{{ $schedule->start_time ? \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') : '--:--' }}–{{ $schedule->end_time ? \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') : '--:--' }}</span><span>{{ $schedule->location ?? 'Lokasi acara' }}</span></div></div>
+                                <div class="rd-vendor-item"><div class="rd-vendor-top"><strong>{{ $schedule->vendor->name }}</strong><span class="wo-badge {{ $schedule->status === 'approved' ? 'wo-badge-green' : 'wo-badge-gold' }}">{{ \App\Support\Label::status($schedule->status ?? 'pending') }}</span></div><span class="rd-vendor-desc"><i class="bi bi-shop"></i> {{ $schedule->activity }}@if($schedule->vendor->category) • {{ $schedule->vendor->category->name }}@endif</span><div class="rd-vendor-footer"><span>{{ $schedule->start_time ? \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') : '--:--' }}–{{ $schedule->end_time ? \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') : '--:--' }}</span><span>{{ $schedule->location ?? 'Lokasi acara' }}</span></div></div>
                             @empty
                                 <p class="rd-empty-note">Belum ada vendor yang terpasang.</p>
                             @endforelse

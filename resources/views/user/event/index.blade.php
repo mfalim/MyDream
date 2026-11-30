@@ -56,7 +56,7 @@
                             'ongoing' => 'Sedang Berlangsung',
                             'completed' => 'Selesai',
                             'cancelled' => 'Dibatalkan',
-                            default => ucfirst($event->status ?? 'Pending'),
+                            default => \App\Support\Label::status($event->status ?? 'Pending'),
                         };
 
                         $statusClass = match ($event->status) {
@@ -87,7 +87,7 @@
 
                                     @if ($event->event_type)
                                         <p class="small muted mt-1">
-                                            {{ ucfirst($event->event_type) }}
+                                            {{ \App\Support\Label::eventType($event->event_type) }}
                                         </p>
                                     @endif
                                 </div>
@@ -212,7 +212,7 @@
                                             </div>
 
                                             <span class="badge badge-paper">
-                                                {{ ucfirst($schedule->status ?? 'pending') }}
+                                                {{ \App\Support\Label::status($schedule->status ?? 'pending') }}
                                             </span>
 
                                         </div>

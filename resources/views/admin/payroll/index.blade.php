@@ -199,7 +199,7 @@
                             <td>
                                 <div>
                                     <span class="badge bg-light text-dark border">
-                                        {{ ucfirst($em->attendance_status ?? 'present') }}
+                                        {{ \App\Support\Label::attendance($em->attendance_status ?? 'present') }}
                                     </span>
                                 </div>
                                 <small class="text-muted">

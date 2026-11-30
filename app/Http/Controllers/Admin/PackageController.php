@@ -97,7 +97,7 @@ class PackageController extends Controller
         $package = Package::create($payload);
 
         if ($request->vendors) {
-            $package->vendors()->attach($request->vendors, ['status' => 'active']);
+            $package->vendors()->attach($request->vendors);
         }
 
         if ($package->is_featured) {
@@ -204,7 +204,7 @@ class PackageController extends Controller
         $wasFeatured = (bool) $package->is_featured;
         $package->update($updatePayload);
 
-        $package->vendors()->syncWithPivotValues($request->input('vendors', []), ['status' => 'active']);
+        $package->vendors()->sync($request->input('vendors', []));
 
         if (! $wasFeatured && $package->is_featured) {
             app(NotificationService::class)->broadcastExclusivePackage($package);

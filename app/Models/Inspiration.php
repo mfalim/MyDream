@@ -17,13 +17,12 @@ class Inspiration extends Model
         'booking_id', 'package_id', 'title', 'slug', 'theme',
         'couple_names', 'venue_name', 'city', 'event_date', 'guest_count', 'show_couple_names',
         'story', 'tips', 'testimonial', 'rating',
-        'status', 'admin_note', 'consented_at', 'submitted_at', 'reviewed_at',
+        'status', 'admin_note', 'submitted_at', 'reviewed_at',
     ];
 
     protected $casts = [
         'event_date' => 'date',
         'show_couple_names' => 'boolean',
-        'consented_at' => 'datetime',
         'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime',
     ];

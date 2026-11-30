@@ -47,7 +47,7 @@
                     <div class="member-detail-avatar">
                         👤
                     </div>
-                    <h3>{{ $member->name }}</h3>
+                    <h3>{{ $member->name ?: ($member->user?->name ?? $member->user?->email) }}</h3>
                     <p>{{ $member->position ?: 'Anggota Tim' }}</p>
                     <div class="member-detail-code">ID: {{ $member->member_code }}</div>
                     <span class="member-detail-status {{ $statusClass }}">{{ $statusText }}</span>
@@ -66,7 +66,7 @@
                 <div class="member-detail-section">
                     <h4>Informasi Personal & Kontak</h4>
                     <div class="member-detail-info">
-                        <div><small>Call Sign</small><strong>{{ $member->call_sign }}</strong></div>
+                        <div><small>Call Sign</small><strong>{{ $member->call_sign ?: 'Belum mendaftar' }}</strong></div>
                         <div><small>Nomor WhatsApp</small><strong>{{ $member->phone }}</strong></div>
                         <div><small>Email</small><strong>{{ $member->email ?: '-' }}</strong></div>
                         <div><small>Domisili</small><strong>{{ $member->domicile ?: '-' }}</strong></div>

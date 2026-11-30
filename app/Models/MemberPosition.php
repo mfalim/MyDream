@@ -6,5 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class MemberPosition extends Model
 {
+    public $timestamps = false;
+
     protected $fillable = ['name'];
 }

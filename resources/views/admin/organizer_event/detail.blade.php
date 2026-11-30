@@ -39,7 +39,7 @@
 
                 {{-- Type Badge --}}
                 <span class="badge-type-tag">
-                    <i class="bi bi-tag me-1"></i> {{ ucfirst(str_replace('_', ' ', $organizerEvent->event_type)) }}
+                    <i class="bi bi-tag me-1"></i> {{ \App\Support\Label::eventType($organizerEvent->event_type) }}
                 </span>
             </div>
         </div>

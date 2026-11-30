@@ -633,7 +633,7 @@
                                                         <td class="fw-bold">{{ $tName }}</td>
                                                         <td class="num-tabular">{{ $rupiah($p->amount) }}</td>
                                                         <td class="small">{{ $p->bank_info ?: '-' }}</td>
-                                                        <td><span class="fin-badge {{ $p->status }}">{{ ucfirst($p->status) }}</span></td>
+                                                        <td><span class="fin-badge {{ $p->status }}">{{ \App\Support\Label::status($p->status) }}</span></td>
                                                         <td class="text-end">
                                                             @if ($p->proof_url)
                                                                 <button type="button" class="btn-fin-outline"

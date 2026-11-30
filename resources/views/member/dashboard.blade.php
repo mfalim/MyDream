@@ -251,7 +251,7 @@
                         <div class="my-fee-strip">
                             <div>
                                 <strong>Kehadiran Saya:</strong>
-                                {{ ucfirst($eventMember->attendance_status ?? 'present') }}
+                                {{ \App\Support\Label::attendance($eventMember->attendance_status ?? 'present') }}
                                 ({{ number_format((float) ($eventMember->actual_hours ?? 0), 1) }} jam)
                                 @if((float) ($eventMember->allowance ?? 0) > 0)
                                     • Tunjangan: Rp {{ number_format((float) $eventMember->allowance, 0, ',', '.') }}

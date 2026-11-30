@@ -173,7 +173,7 @@
                         </div>
                         @if ($event->event_type)
                             <span class="event-type-pill">
-                                {{ ucfirst(str_replace('_', ' ', $event->event_type)) }}
+                                {{ \App\Support\Label::eventType($event->event_type) }}
                             </span>
                         @endif
                     </div>

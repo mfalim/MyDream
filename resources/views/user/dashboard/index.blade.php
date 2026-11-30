@@ -31,7 +31,7 @@
                 <div>
                     <span>{{ $event->event_date?->isToday() ? 'Hari acara' : ($daysToEvent !== null ? 'Hitung mundur acara' : 'Acara terakhir') }}</span>
                     <strong>{{ $daysToEvent === 0 ? 'Hari ini' : ($daysToEvent !== null ? $daysToEvent . ' hari lagi' : $eventDateLabel) }}</strong>
-                    <small>{{ $eventDateLabel }} · {{ ucfirst($event->status) }}</small>
+                    <small>{{ $eventDateLabel }} · {{ \App\Support\Label::status($event->status) }}</small>
                 </div>
             </div>
         @endif
@@ -137,7 +137,7 @@
                         <strong>Rp {{ number_format($paymentSummary['remaining'], 0, ',', '.') }}</strong>
                     </div>
                 @else
-                    <div class="dh-stat-foot"><span>Status sistem</span><strong class="dh-status dh-status-{{ $bookingSummary?->status ?? 'unavailable' }}">{{ ucfirst($bookingSummary?->status ?? 'Belum tersedia') }}</strong></div>
+                    <div class="dh-stat-foot"><span>Status sistem</span><strong class="dh-status dh-status-{{ $bookingSummary?->status ?? 'unavailable' }}">{{ \App\Support\Label::status($bookingSummary?->status ?? 'Belum tersedia') }}</strong></div>
                     <div class="dh-stat-foot"><span>Jumlah tamu</span><strong>{{ number_format((int) ($bookingSummary?->guest_count ?? 0), 0, ',', '.') }} orang</strong></div>
                 @endif
                 <a href="{{ route('user.history.index') }}" class="wo-link">Buka Riwayat Pembelian <i class="bi bi-arrow-right"></i></a>
@@ -160,7 +160,7 @@
                 <span class="wo-badge wo-badge-neutral">Informasi Acara</span>
                 @if($bookingSummary?->status === 'approved')
                     <h2 class="dh-card-title">{{ $event?->name ?? 'Belum ada acara' }}</h2>
-                    <p class="dh-card-sub">{{ $event?->event_date?->format('d/m/Y') ?? 'Tanggal belum ditentukan' }} · {{ ucfirst($event?->status ?? 'Belum tersedia') }}</p>
+                    <p class="dh-card-sub">{{ $event?->event_date?->format('d/m/Y') ?? 'Tanggal belum ditentukan' }} · {{ \App\Support\Label::status($event?->status ?? 'Belum tersedia') }}</p>
                     <div class="dh-event-summary"><i class="bi bi-geo-alt"></i><span>{{ $booking?->venue_name ?? 'Lokasi belum ditentukan' }}<small>{{ $booking?->venue_city ?? '-' }}, {{ $booking?->venue_province ?? '-' }}</small></span></div>
                     <div class="dh-event-summary"><i class="bi bi-calendar-event"></i><span>{{ $bookingEvents->count() }} acara dalam booking</span></div>
                 @else
@@ -189,12 +189,12 @@
                                     <span class="dh-date-box"><strong>{{ $upcomingEvent->event_date?->format('d') }}</strong><small>{{ $upcomingEvent->event_date?->format('M') }}</small></span>
                                     <div class="dh-event-info">
                                         <strong>{{ $upcomingEvent->name }}</strong>
-                                        <span>{{ $upcomingEvent->event_type ? ucfirst($upcomingEvent->event_type) . ' · ' : '' }}{{ $upcomingEvent->event_date?->format('d/m/Y') }}</span>
+                                        <span>{{ $upcomingEvent->event_type ? \App\Support\Label::eventType($upcomingEvent->event_type) . ' · ' : '' }}{{ $upcomingEvent->event_date?->format('d/m/Y') }}</span>
                                         @if($upcomingEvent->notes)
                                             <span class="dh-event-notes"><i class="bi bi-sticky"></i> {{ $upcomingEvent->notes }}</span>
                                         @endif
                                     </div>
-                                    <span class="dh-status dh-status-{{ $upcomingEvent->status }}">{{ ucfirst($upcomingEvent->status) }}</span>
+                                    <span class="dh-status dh-status-{{ $upcomingEvent->status }}">{{ \App\Support\Label::status($upcomingEvent->status) }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -218,7 +218,7 @@
                                     <div class="dh-vendor-row">
                                         <span class="dh-vendor-icon"><i class="bi bi-shop"></i></span>
                                         <div class="dh-vendor-info"><strong>{{ $schedule->vendor->name }}</strong><span>{{ $schedule->vendor->category?->name ?? 'Vendor' }}</span></div>
-                                        <span class="dh-status dh-status-{{ $schedule->status }}">{{ ucfirst($schedule->status) }}</span>
+                                        <span class="dh-status dh-status-{{ $schedule->status }}">{{ \App\Support\Label::status($schedule->status) }}</span>
                                     </div>
                                 @endif
                             @endforeach

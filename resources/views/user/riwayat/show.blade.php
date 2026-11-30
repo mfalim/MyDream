@@ -164,7 +164,7 @@
                 <div class="history-booking-event history-detail-event">
                     <div class="history-event-head">
                         <div><strong>{{ $event->name }}</strong><span>{{ $event->event_date?->format('d F Y') }}</span></div>
-                        <span class="wo-badge {{ $event->status === 'completed' ? 'wo-badge-green' : 'wo-badge-neutral' }}">{{ $event->status === 'completed' ? 'Selesai' : ucfirst($event->status) }}</span>
+                        <span class="wo-badge {{ $event->status === 'completed' ? 'wo-badge-green' : 'wo-badge-neutral' }}">{{ $event->status === 'completed' ? 'Selesai' : \App\Support\Label::status($event->status) }}</span>
                     </div>
                     @forelse($event->schedules as $schedule)
                         @if($schedule->vendor)
@@ -231,7 +231,7 @@
                     </div>
                     <div class="history-payment-amount">
                         <strong>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</strong>
-                        <span class="wo-badge {{ $statusClass }}">{{ $paymentStatuses[$payment->status] ?? ucfirst($payment->status) }}</span>
+                        <span class="wo-badge {{ $statusClass }}">{{ $paymentStatuses[$payment->status] ?? \App\Support\Label::status($payment->status) }}</span>
                     </div>
                     @if($payment->events->isNotEmpty())
                         <ol class="history-payment-timeline">

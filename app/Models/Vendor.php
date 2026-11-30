@@ -106,9 +106,7 @@ class Vendor extends Model
 
     public function packages()
     {
-        return $this->belongsToMany(Package::class, 'package_vendor')
-            ->withPivot('status')
-            ->withTimestamps();
+        return $this->belongsToMany(Package::class, 'package_vendor');
     }
 
     public function schedules()

@@ -32,7 +32,7 @@
                                 <i class="bi bi-broadcast"></i> SEDANG BERLANGSUNG (LIVE!)
                             </span>
                         @else
-                            <span class="badge bg-secondary">{{ strtoupper($event->status) }}</span>
+                            <span class="badge bg-secondary">{{ \App\Support\Label::status($event->status) }}</span>
                         @endif
                         <span class="text-muted">
                             <i class="bi bi-clock"></i>
@@ -192,7 +192,7 @@
                                                 'rejected' => 'danger',
                                             ][$schedule->status] ?? 'secondary';
                                     @endphp
-                                    <span class="badge bg-{{ $statusClass }}">{{ strtoupper($schedule->status) }}</span>
+                                    <span class="badge bg-{{ $statusClass }}">{{ \App\Support\Label::status($schedule->status) }}</span>
                                 </div>
                             </div>
                         @empty
@@ -243,11 +243,11 @@
                         <div class="mb-3">
                             <div class="small text-muted">Tipe Event</div>
                             <div class="fw-semibold">
-                                {{ $event->event_type ? ucfirst(str_replace('_', ' ', $event->event_type)) : 'N/A' }}</div>
+                                {{ $event->event_type ? \App\Support\Label::eventType($event->event_type) : 'N/A' }}</div>
                         </div>
                         <div class="mb-3">
                             <div class="small text-muted">Status</div>
-                            <div class="fw-semibold">{{ ucfirst($event->status) }}</div>
+                            <div class="fw-semibold">{{ \App\Support\Label::status($event->status) }}</div>
                         </div>
                         <div class="mb-3">
                             <div class="small text-muted">Total Vendor</div>

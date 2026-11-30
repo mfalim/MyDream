@@ -68,7 +68,7 @@
                             <div class="small {{ $isCurrent ? 'text-white-50' : 'text-muted' }} mt-1">
                                 <i class="bi bi-calendar3"></i> {{ $bEvent->event_date ? $bEvent->event_date->format('d M Y') : '-' }}
                                 @if($bEvent->event_type)
-                                    • {{ ucfirst(str_replace('_', ' ', $bEvent->event_type)) }}
+                                    • {{ \App\Support\Label::eventType($bEvent->event_type) }}
                                 @endif
                             </div>
                             <div class="small {{ $isCurrent ? 'text-white-50' : 'text-muted' }} mt-1">
@@ -135,12 +135,12 @@
                             <div>
                                 @php
                                     $eventStatusLabel = match($event->status) {
-                                        'draft' => 'Draft',
-                                        'scheduled', 'upcoming' => 'Upcoming',
-                                        'ongoing' => 'Ongoing',
-                                        'completed' => 'Completed',
-                                        'cancelled' => 'Cancelled',
-                                        default => ucfirst($event->status),
+                                        'draft' => 'Draf',
+                                        'scheduled', 'upcoming' => 'Akan Datang',
+                                        'ongoing' => 'Berlangsung',
+                                        'completed' => 'Selesai',
+                                        'cancelled' => 'Dibatalkan',
+                                        default => \App\Support\Label::status($event->status),
                                     };
 
                                     $statusClass = match($event->status) {
@@ -159,9 +159,9 @@
                             <label class="text-muted small mb-1">Status Booking</label>
                             <div>
                                 <select class="form-select form-select-sm booking-status-select" data-booking-id="{{ $event->booking->id }}" style="max-width: 150px;">
-                                    <option value="pending" {{ $event->booking->status === 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="approved" {{ $event->booking->status === 'approved' ? 'selected' : '' }}>Approved</option>
-                                    <option value="rejected" {{ $event->booking->status === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                                    <option value="pending" {{ $event->booking->status === 'pending' ? 'selected' : '' }}>Menunggu</option>
+                                    <option value="approved" {{ $event->booking->status === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                                    <option value="rejected" {{ $event->booking->status === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                                 </select>
                             </div>
                         </div>
@@ -226,15 +226,15 @@
                         </div>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted small">Approved</span>
+                        <span class="text-muted small">Disetujui</span>
                         <span class="fw-semibold text-success">{{ $approvedSchedules }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted small">Rejected</span>
+                        <span class="text-muted small">Ditolak</span>
                         <span class="fw-semibold text-danger">{{ $rejectedSchedules }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted small">Pending</span>
+                        <span class="text-muted small">Menunggu</span>
                         <span class="fw-semibold text-secondary">{{ $pendingSchedules }}</span>
                     </div>
                     <hr>
@@ -314,7 +314,7 @@
                             <small class="text-muted d-block">{{ $eventMember->role ?? 'Member' }} ({{ $eventMember->member?->call_sign ?? '-' }})</small>
                             <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
                                 <span class="badge bg-white text-dark border" style="font-size: 11px;">
-                                    {{ ucfirst($eventMember->attendance_status ?? 'present') }} • {{ number_format((float) ($eventMember->actual_hours ?? 0), 1) }} jam
+                                    {{ \App\Support\Label::attendance($eventMember->attendance_status ?? 'present') }} • {{ number_format((float) ($eventMember->actual_hours ?? 0), 1) }} jam
                                 </span>
                                 <span class="badge bg-{{ $payBadgeClass }} member-pay-badge-{{ $eventMember->member_id }}" style="font-size: 11px;">
                                     {{ $payBadgeLabel }}
@@ -492,9 +492,9 @@
                             </td>
                             <td>
                                 <select class="form-select form-select-sm status-select" data-schedule-id="{{ $schedule->id }}">
-                                    <option value="pending" {{ $schedule->status === 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="approved" {{ $schedule->status === 'approved' ? 'selected' : '' }}>Approved</option>
-                                    <option value="rejected" {{ $schedule->status === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                                    <option value="pending" {{ $schedule->status === 'pending' ? 'selected' : '' }}>Menunggu</option>
+                                    <option value="approved" {{ $schedule->status === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                                    <option value="rejected" {{ $schedule->status === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                                 </select>
                             </td>
                             <td>

@@ -36,9 +36,7 @@ class Booking extends Model
 
     public function vendors()
     {
-        return $this->belongsToMany(Vendor::class, 'package_vendor', 'package_id', 'vendor_id', 'package_id', 'id')
-            ->withPivot('status')
-            ->withTimestamps();
+        return $this->belongsToMany(Vendor::class, 'package_vendor', 'package_id', 'vendor_id', 'package_id', 'id');
     }
 
     public function events()

@@ -155,7 +155,6 @@ class InspirationController extends Controller
                 'rating' => (int) $request->input('rating'),
                 'status' => 'pending',
                 'admin_note' => null,
-                'consented_at' => now(),
                 'submitted_at' => now(),
                 'reviewed_at' => null,
             ])->save();

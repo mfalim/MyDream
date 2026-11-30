@@ -40,7 +40,7 @@
                         </div>
                         <div>
                             <h5>1. Pilih Booking Client</h5>
-                            <small>Pilih booking client yang sudah berstatus Approved</small>
+                            <small>Pilih booking client yang sudah berstatus Disetujui</small>
                         </div>
                     </div>
                     <span class="wo-badge-required">Wajib</span>
@@ -139,10 +139,10 @@
                             <label class="wo-label">Status Event</label>
                             <select class="wo-select" name="event_status">
                                 <option value="draft">Draft</option>
-                                <option value="upcoming" selected>Upcoming</option>
-                                <option value="ongoing">Ongoing</option>
-                                <option value="completed">Completed</option>
-                                <option value="cancelled">Cancelled</option>
+                                <option value="upcoming" selected>Akan Datang</option>
+                                <option value="ongoing">Berlangsung</option>
+                                <option value="completed">Selesai</option>
+                                <option value="cancelled">Dibatalkan</option>
                             </select>
                         </div>
                         <div class="col-12">
@@ -286,9 +286,9 @@
                                     <div class="col-md-1">
                                         <label class="wo-label">Status</label>
                                         <select class="wo-select" name="vendor_status[]">
-                                            <option value="pending">Pending</option>
-                                            <option value="approved">Approved</option>
-                                            <option value="rejected">Rejected</option>
+                                            <option value="pending">Menunggu</option>
+                                            <option value="approved">Disetujui</option>
+                                            <option value="rejected">Ditolak</option>
                                         </select>
                                     </div>
                                     <div class="col-md-1">
@@ -383,9 +383,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="col-md-2">
                                     <label class="wo-label">Status</label>
                                     <select class="wo-select" name="package_vendor_status[]">
-                                        <option value="pending" selected>Pending</option>
-                                        <option value="approved">Approved</option>
-                                        <option value="rejected">Rejected</option>
+                                        <option value="pending" selected>Menunggu</option>
+                                        <option value="approved">Disetujui</option>
+                                        <option value="rejected">Ditolak</option>
                                     </select>
                                 </div>
                             </div>

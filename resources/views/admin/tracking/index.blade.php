@@ -74,9 +74,9 @@
         </div>
         <div class="tracking-filter-tabs" role="tablist">
             <button type="button" class="tracking-filter-tab active" data-status-filter="">Semua</button>
-            <button type="button" class="tracking-filter-tab" data-status-filter="pending">Pending</button>
-            <button type="button" class="tracking-filter-tab" data-status-filter="approved">Approved</button>
-            <button type="button" class="tracking-filter-tab" data-status-filter="rejected">Rejected</button>
+            <button type="button" class="tracking-filter-tab" data-status-filter="pending">Menunggu</button>
+            <button type="button" class="tracking-filter-tab" data-status-filter="approved">Disetujui</button>
+            <button type="button" class="tracking-filter-tab" data-status-filter="rejected">Ditolak</button>
         </div>
     </div>
 
@@ -193,7 +193,7 @@
                         @endif
                     </td>
                     <td>
-                        <span class="badge bg-{{ $statusClass }}-subtle text-{{ $statusClass }} border border-{{ $statusClass }}-subtle px-2 py-1">{{ ucfirst($booking->status) }}</span>
+                        <span class="badge bg-{{ $statusClass }}-subtle text-{{ $statusClass }} border border-{{ $statusClass }}-subtle px-2 py-1">{{ \App\Support\Label::status($booking->status) }}</span>
                     </td>
                     <td>
                         @if($leadCoordinator)
@@ -321,9 +321,9 @@
                         <div class="modal-section-card">
                             <label class="form-label fw-semibold mb-1" for="status{{ $booking->id }}">Status Booking <span class="text-danger">*</span></label>
                             <select class="form-select" id="status{{ $booking->id }}">
-                                <option value="pending" {{ $booking->status === 'pending' ? 'selected' : '' }}>Pending — Menunggu Persetujuan</option>
-                                <option value="approved" {{ $booking->status === 'approved' ? 'selected' : '' }}>Approved — Disetujui &amp; Siapkan Tim</option>
-                                <option value="rejected" {{ $booking->status === 'rejected' ? 'selected' : '' }}>Rejected — Ditolak</option>
+                                <option value="pending" {{ $booking->status === 'pending' ? 'selected' : '' }}>Menunggu Persetujuan</option>
+                                <option value="approved" {{ $booking->status === 'approved' ? 'selected' : '' }}>Disetujui &amp; Siapkan Tim</option>
+                                <option value="rejected" {{ $booking->status === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                             </select>
                         </div>
 

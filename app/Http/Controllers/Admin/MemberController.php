@@ -34,14 +34,13 @@ class MemberController extends Controller
 
         $members = Member::query()
             ->with('user')
-            ->whereNotNull('call_sign')
-            ->where('call_sign', '!=', '')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('member_code', 'like', "%{$search}%")
                         ->orWhere('call_sign', 'like', "%{$search}%")
-                        ->orWhere('specialization', 'like', "%{$search}%");
+                        ->orWhere('specialization', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($u) => $u->where('email', 'like', "%{$search}%"));
                 });
             })
             ->when(in_array($division, self::DIVISIONS, true), function ($query) use ($division) {

@@ -15,12 +15,7 @@
             <div>
                 <span class="wo-eyebrow"><i class="bi bi-geo-alt-fill"></i> Vendor Marketplace &amp; Curation</span>
                 <h1>Eksplor &amp; Tambah Vendor Baru</h1>
-                <p>Tambahkan vendor rekanan terakreditasi atau daftarkan vendor pilihan pribadi Anda ke dalam susunan hari pernikahan ({{ $eventDateLabel }}). Tim WO akan mengoordinasikan kontrak dan rundown teknis.</p>
-            </div>
-
-            <div class="ev-mode-switch">
-                <button type="button" class="is-active">Katalog Rekanan Terkurasi</button>
-                <button type="button">Daftarkan Custom Vendor</button>
+                <p>Tambahkan vendor rekanan terakreditasi ke dalam susunan hari pernikahan ({{ $eventDateLabel }}). Tim WO akan mengoordinasikan kontrak dan rundown teknis.</p>
             </div>
         </div>
 
@@ -114,48 +109,6 @@
                     </div>
                 </a>
             @endforeach
-        </div>
-
-        <div class="wo-card ev-custom">
-            <span class="wo-badge wo-badge-gold"><i class="bi bi-gift"></i> Bebas Pilih Vendor Pribadi</span>
-            <h2>Punya vendor langganan sendiri di luar rekanan WO PROJECT?</h2>
-            <p>Tidak masalah! Anda dapat mendaftarkan vendor independen pilihan keluarga. Tim kami akan melakukan validasi kelayakan teknis panggung, mengoordinasikan loading barang dengan pihak venue, serta memasukkannya ke dalam Rundown Resmi Hari H.</p>
-
-            <form class="ev-custom-form" onsubmit="event.preventDefault(); window.showMyDreamToast('Pengajuan vendor custom terkirim ke Tim WO untuk kurasi.', 'success', 'Pengajuan Terkirim');">
-                <div class="ev-form-row">
-                    <div>
-                        <label>Nama Brand / Vendor</label>
-                        <input type="text" placeholder="Contoh: Sanggar Rias Ibu Dewi">
-                    </div>
-                    <div>
-                        <label>Kategori Layanan</label>
-                        <select>
-                            <option>Pilih Kategori Vendor</option>
-                            @foreach ($categories as $cat)
-                                <option>{{ $cat }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div class="ev-form-row">
-                    <div>
-                        <label>No. WhatsApp PIC Vendor</label>
-                        <input type="text" placeholder="Contoh: 0812-3456-7890">
-                    </div>
-                    <div>
-                        <label>Estimasi Biaya / Invoice (Opsional)</label>
-                        <input type="text" placeholder="Contoh: Rp 15.000.000">
-                    </div>
-                </div>
-
-                <div class="ev-form-footer">
-                    <small><i class="bi bi-info-circle"></i> WO Project tidak memungut komisi dari vendor bawaan pribadi.</small>
-                    <button type="submit" class="wo-btn wo-btn-dark">
-                        <i class="bi bi-send"></i> Ajukan ke Tim WO untuk Kurasi
-                    </button>
-                </div>
-            </form>
         </div>
 
     </main>

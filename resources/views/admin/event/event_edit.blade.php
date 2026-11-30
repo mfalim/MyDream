@@ -128,11 +128,11 @@
                         <div class="col-md-6">
                             <label class="wo-label">Status Event</label>
                             <select class="wo-select" name="event_status">
-                                <option value="draft" {{ $event->status == 'draft' ? 'selected' : '' }}>Draft</option>
-                                <option value="upcoming" {{ $event->status == 'upcoming' || $event->status == 'scheduled' ? 'selected' : '' }}>Upcoming</option>
-                                <option value="ongoing" {{ $event->status == 'ongoing' ? 'selected' : '' }}>Ongoing</option>
-                                <option value="completed" {{ $event->status == 'completed' ? 'selected' : '' }}>Completed</option>
-                                <option value="cancelled" {{ $event->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                <option value="draft" {{ $event->status == 'draft' ? 'selected' : '' }}>Draf</option>
+                                <option value="upcoming" {{ $event->status == 'upcoming' || $event->status == 'scheduled' ? 'selected' : '' }}>Akan Datang</option>
+                                <option value="ongoing" {{ $event->status == 'ongoing' ? 'selected' : '' }}>Berlangsung</option>
+                                <option value="completed" {{ $event->status == 'completed' ? 'selected' : '' }}>Selesai</option>
+                                <option value="cancelled" {{ $event->status == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                             </select>
                         </div>
                         <div class="col-12">
@@ -315,9 +315,9 @@
                                         <div class="col-md-1">
                                             <label class="wo-label">Status</label>
                                             <select class="wo-select" name="vendor_status[]">
-                                                <option value="pending" {{ $schedule->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                                <option value="approved" {{ $schedule->status == 'approved' ? 'selected' : '' }}>Approved</option>
-                                                <option value="rejected" {{ $schedule->status == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                                                <option value="pending" {{ $schedule->status == 'pending' ? 'selected' : '' }}>Menunggu</option>
+                                                <option value="approved" {{ $schedule->status == 'approved' ? 'selected' : '' }}>Disetujui</option>
+                                                <option value="rejected" {{ $schedule->status == 'rejected' ? 'selected' : '' }}>Ditolak</option>
                                             </select>
                                         </div>
                                         <div class="col-md-1">
@@ -361,9 +361,9 @@
                                         <div class="col-md-1">
                                             <label class="wo-label">Status</label>
                                             <select class="wo-select" name="vendor_status[]">
-                                                <option value="pending">Pending</option>
-                                                <option value="approved">Approved</option>
-                                                <option value="rejected">Rejected</option>
+                                                <option value="pending">Menunggu</option>
+                                                <option value="approved">Disetujui</option>
+                                                <option value="rejected">Ditolak</option>
                                             </select>
                                         </div>
                                         <div class="col-md-1">
@@ -475,9 +475,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="col-md-2">
                                     <label class="wo-label">Status</label>
                                     <select class="wo-select" name="package_vendor_status[]">
-                                        <option value="pending" ${statusValue === 'pending' ? 'selected' : ''}>Pending</option>
-                                        <option value="approved" ${statusValue === 'approved' ? 'selected' : ''}>Approved</option>
-                                        <option value="rejected" ${statusValue === 'rejected' ? 'selected' : ''}>Rejected</option>
+                                        <option value="pending" ${statusValue === 'pending' ? 'selected' : ''}>Menunggu</option>
+                                        <option value="approved" ${statusValue === 'approved' ? 'selected' : ''}>Disetujui</option>
+                                        <option value="rejected" ${statusValue === 'rejected' ? 'selected' : ''}>Ditolak</option>
                                     </select>
                                 </div>
                             </div>

@@ -83,14 +83,7 @@ class Package extends Model
 
     public function vendors()
     {
-        return $this->belongsToMany(Vendor::class, 'package_vendor')
-            ->withPivot('status')
-            ->withTimestamps();
-    }
-
-    public function orderItems()
-    {
-        return $this->hasMany(OrderItem::class);
+        return $this->belongsToMany(Vendor::class, 'package_vendor');
     }
 
     public function scopeAvailableForBooking(Builder $query): Builder

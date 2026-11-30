@@ -160,7 +160,7 @@
                             </td>
                             <td>
                                 <span class="badge-type-tag">
-                                    {{ ucfirst(str_replace('_', ' ', $event->event_type)) }}
+                                    {{ \App\Support\Label::eventType($event->event_type) }}
                                 </span>
                             </td>
                             <td>

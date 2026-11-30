@@ -201,7 +201,7 @@
                         'aktif' => 'Sedang bertugas',
                         'standby' => 'Standby / On-Call',
                         'inaktif' => 'Tidak Aktif',
-                        default => ucfirst($status),
+                        default => \App\Support\Label::status($status),
                     };
 
                     $statusClass = match ($status) {
@@ -244,7 +244,10 @@
                             <div class="member-name">
 
                                 <h4>
-                                    {{ $member->name }}
+                                    {{ $member->name ?: ($member->user?->name ?? $member->user?->email) }}
+                                    @if(empty($member->call_sign))
+                                        <small style="color: #d97706; font-size: 0.75rem; font-weight: normal;">Belum mendaftar</small>
+                                    @endif
                                     @if($member->user)
                                         <small style="color: #10b981; font-size: 0.75rem; font-weight: normal;">
                                             <i class="bi bi-check-circle-fill"></i> OAuth
@@ -284,7 +287,7 @@
                             </div>
 
                             <div class="member-project-location">
-                                {{ $member->phone ?? 'Nomor belum ditentukan' }}
+                                {{ $member->phone ?? ($member->call_sign ? 'Nomor belum ditentukan' : 'Menunggu member melengkapi profil') }}
                             </div>
 
                         </div>
