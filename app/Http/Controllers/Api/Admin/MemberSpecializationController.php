@@ -19,7 +19,7 @@ class MemberSpecializationController extends Controller
     public function store(Request $request)
     {
         return response()->json([
-            'data' => MemberSpecialization::create($request->validate(['name' => ['required', 'string', 'max:255']])),
+            'data' => MemberSpecialization::create($request->validate(['name' => ['required', 'string', 'max:100', 'unique:member_specializations,name']])),
         ], 201);
     }
 
@@ -31,7 +31,7 @@ class MemberSpecializationController extends Controller
     public function update(Request $request, int $id)
     {
         $specialization = MemberSpecialization::findOrFail($id);
-        $specialization->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:255']]));
+        $specialization->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:100', 'unique:member_specializations,name,' . $specialization->id]]));
 
         return response()->json(['data' => $specialization->refresh()]);
     }

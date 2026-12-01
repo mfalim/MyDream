@@ -53,10 +53,10 @@ class ArticleController extends Controller
         $data = $request->validate([
             'title' => [$partial ? 'sometimes' : 'required', 'string', 'max:255'],
             'slug' => ['sometimes', 'nullable', 'string', 'max:255', 'unique:articles,slug' . ($article ? ',' . $article->getKey() : '')],
-            'category' => ['sometimes', 'string', 'max:255'],
+            'category' => ['sometimes', 'string', 'max:100'],
             'excerpt' => ['nullable', 'string'],
             'content' => [$partial ? 'sometimes' : 'required', 'string'],
-            'author' => ['nullable', 'string', 'max:255'],
+            'author' => ['nullable', 'string', 'max:150'],
             'published_at' => ['nullable', 'date'],
             'package_id' => ['nullable', 'exists:packages,id'],
             'is_published' => ['sometimes', 'boolean'],

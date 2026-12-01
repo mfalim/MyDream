@@ -47,11 +47,11 @@ class OrganizerEventController extends Controller
             'event_date' => [$partial ? 'sometimes' : 'required', 'date'],
             'start_time' => ['nullable', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
-            'event_type' => ['nullable', 'string', 'max:255'],
+            'event_type' => ['nullable', 'string', 'max:60'],
             'location' => ['nullable', 'string', 'max:255'],
-            'priority' => ['nullable', 'string', 'max:50'],
+            'priority' => ['nullable', 'string', 'max:20'],
             'attendees' => ['nullable', 'integer', 'min:0'],
-            'status' => ['nullable', 'string', 'max:50'],
+            'status' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string'],
         ]);
     }

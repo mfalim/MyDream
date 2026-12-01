@@ -19,7 +19,7 @@ class MemberDivisionController extends Controller
     public function store(Request $request)
     {
         return response()->json([
-            'data' => MemberDivision::create($request->validate(['name' => ['required', 'string', 'max:255']])),
+            'data' => MemberDivision::create($request->validate(['name' => ['required', 'string', 'max:100', 'unique:member_divisions,name']])),
         ], 201);
     }
 
@@ -31,7 +31,7 @@ class MemberDivisionController extends Controller
     public function update(Request $request, int $id)
     {
         $division = MemberDivision::findOrFail($id);
-        $division->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:255']]));
+        $division->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:100', 'unique:member_divisions,name,' . $division->id]]));
 
         return response()->json(['data' => $division->refresh()]);
     }

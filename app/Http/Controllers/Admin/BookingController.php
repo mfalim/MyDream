@@ -39,7 +39,7 @@ class BookingController extends Controller
             'booking_id' => 'required|exists:bookings,id',
             'event_name' => 'required|string|max:255',
             'event_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
-            'event_type' => 'nullable|string',
+            'event_type' => 'nullable|string|max:100',
             'event_date' => 'required|date|after_or_equal:today',
             'guest_count' => 'nullable|integer|min:1|max:10000',
             'event_notes' => 'nullable|string|max:2000',
@@ -217,7 +217,7 @@ class BookingController extends Controller
         $validated = $request->validate([
             'event_name' => 'required|string|max:255',
             'event_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
-            'event_type' => 'nullable|string',
+            'event_type' => 'nullable|string|max:100',
             'event_date' => 'required|date',
             'guest_count' => 'nullable|integer|min:1|max:10000',
             'event_notes' => 'nullable|string|max:2000',

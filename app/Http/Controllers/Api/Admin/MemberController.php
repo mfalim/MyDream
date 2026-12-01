@@ -47,13 +47,13 @@ class MemberController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'domicile' => ['nullable', 'string'],
-            'division' => [$partial ? 'sometimes' : 'required', 'string', 'max:255'],
-            'position' => [$partial ? 'sometimes' : 'required', 'string', 'max:255'],
-            'specialization' => ['nullable', 'string', 'max:255'],
+            'division' => [$partial ? 'sometimes' : 'required', 'string', 'max:100'],
+            'position' => [$partial ? 'sometimes' : 'required', 'string', 'max:100'],
+            'specialization' => ['nullable', 'string', 'max:100'],
             'certification' => ['nullable', 'string'],
-            'ht_code' => ['nullable', 'string', 'max:255'],
+            'ht_code' => ['nullable', 'string', 'max:50'],
             'daily_fee' => ['nullable', 'numeric', 'min:0'],
-            'status' => ['sometimes', 'string', 'max:50'],
+            'status' => ['sometimes', 'string', 'in:standby,aktif,inaktif'],
         ]);
     }
 }

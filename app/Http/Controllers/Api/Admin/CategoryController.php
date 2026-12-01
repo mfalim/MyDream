@@ -18,7 +18,7 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:255']]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:100', 'unique:categories,name']]);
 
         return response()->json(['data' => Category::create($data)], 201);
     }
@@ -31,7 +31,7 @@ class CategoryController extends Controller
     public function update(Request $request, int $id)
     {
         $category = Category::findOrFail($id);
-        $category->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:255']]));
+        $category->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:100', 'unique:categories,name,' . $category->id]]));
 
         return response()->json(['data' => $category->refresh()]);
     }

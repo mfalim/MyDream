@@ -81,7 +81,7 @@ class MemberController extends Controller
     public function storeSpecialization(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255|unique:member_specializations,name',
+            'name' => 'required|string|max:100|unique:member_specializations,name',
         ]);
 
         return response()->json(MemberSpecialization::create($data), 201);
@@ -94,7 +94,7 @@ class MemberController extends Controller
             'username' => 'nullable|string|min:3|max:50|alpha_dash|unique:users,username',
             'password' => 'nullable|string|min:6',
             'position' => 'required|string|max:100',
-            'specialization' => 'nullable|string|max:255',
+            'specialization' => 'nullable|string|max:100',
             'division' => 'required|string|in:' . implode(',', self::DIVISIONS),
             'daily_fee' => 'required|numeric|min:0',
             'bank_name' => 'nullable|string|max:80',
@@ -169,7 +169,7 @@ class MemberController extends Controller
             'username' => 'nullable|string|min:3|max:50|alpha_dash|unique:users,username,' . $member->user_id,
             'password' => 'nullable|string|min:6',
             'position' => 'required|string|max:100',
-            'specialization' => 'nullable|string|max:255',
+            'specialization' => 'nullable|string|max:100',
             'division' => 'required|string|in:' . implode(',', self::DIVISIONS),
             'daily_fee' => 'required|numeric|min:0',
             'bank_name' => 'nullable|string|max:80',

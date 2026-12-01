@@ -74,7 +74,7 @@ class PackageController extends Controller
             'availability_date' => ['nullable', 'date'],
             'duration' => ['nullable', 'numeric', 'min:0.01', 'max:365'],
             'guest_capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
-            'event_period' => ['nullable', 'string', 'max:255'],
+            'event_period' => ['nullable', 'string', 'max:50'],
             'is_featured' => ['sometimes', 'boolean'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'vendors' => ['sometimes', 'array'],

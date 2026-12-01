@@ -260,7 +260,7 @@ class PaymentController extends Controller
             'type' => 'required|in:dp,remaining,full',
             'amount' => 'required|numeric|min:1',
             'method' => 'required|in:bank_transfer,cash,edc',
-            'bank_info' => 'nullable|string|max:255',
+            'bank_info' => 'nullable|string|max:150',
             'proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
             'admin_note' => 'nullable|string|max:500',
         ], [

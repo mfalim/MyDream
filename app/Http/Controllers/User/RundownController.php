@@ -366,23 +366,23 @@ class RundownController extends Controller
         $validated = $request->validate([
             'booking_id' => 'required|exists:bookings,id',
             'name' => 'required|string|max:255',
-            'event_type' => 'required|string',
+            'event_type' => 'required|string|max:100',
             'event_date' => 'required|date',
-            'guest_count' => 'required|integer|min:1',
+            'guest_count' => 'required|integer|min:1|max:10000',
             'package_id' => 'required|exists:packages,id',
             'notes' => 'nullable|string',
 
             'vendors' => 'nullable|array',
             'vendors.*.vendor_id' => 'required|exists:vendors,id',
-            'vendors.*.activity' => 'required|string',
-            'vendors.*.location' => 'nullable|string',
+            'vendors.*.activity' => 'required|string|max:255',
+            'vendors.*.location' => 'nullable|string|max:255',
             'vendors.*.start_time' => 'required|date_format:H:i',
             'vendors.*.end_time' => 'required|date_format:H:i',
             'vendors.*.notes' => 'nullable|string',
 
             'members' => 'nullable|array',
             'members.*.member_id' => 'required|exists:members,id',
-            'members.*.role' => 'required|string',
+            'members.*.role' => 'required|string|max:100',
             'members.*.notes' => 'nullable|string',
         ]);
 

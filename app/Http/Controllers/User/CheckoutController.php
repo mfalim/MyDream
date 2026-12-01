@@ -202,6 +202,7 @@ class CheckoutController extends Controller
             'venue_address' => 'required|string|max:1000',
             'venue_city' => 'required|string|max:100',
             'venue_province' => 'required|string|max:100',
+            'venue_maps' => 'nullable|string|max:1000',
             'guest_count' => 'required|integer|min:1|max:' . $guestCapacity,
             'event_date' => 'required|date|after:today',
         ], [
@@ -247,6 +248,7 @@ class CheckoutController extends Controller
                 'venue_address' => $validated['venue_address'],
                 'venue_city' => $validated['venue_city'],
                 'venue_province' => $validated['venue_province'],
+                'venue_maps' => $validated['venue_maps'] ?? null,
                 'guest_count' => $validated['guest_count'],
                 'total_price' => $totalPrice,
                 'status' => 'pending',

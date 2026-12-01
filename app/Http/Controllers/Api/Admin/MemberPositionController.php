@@ -19,7 +19,7 @@ class MemberPositionController extends Controller
     public function store(Request $request)
     {
         return response()->json([
-            'data' => MemberPosition::create($request->validate(['name' => ['required', 'string', 'max:255']])),
+            'data' => MemberPosition::create($request->validate(['name' => ['required', 'string', 'max:100', 'unique:member_positions,name']])),
         ], 201);
     }
 
@@ -31,7 +31,7 @@ class MemberPositionController extends Controller
     public function update(Request $request, int $id)
     {
         $position = MemberPosition::findOrFail($id);
-        $position->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:255']]));
+        $position->update($request->validate(['name' => ['sometimes', 'required', 'string', 'max:100', 'unique:member_positions,name,' . $position->id]]));
 
         return response()->json(['data' => $position->refresh()]);
     }
