@@ -59,7 +59,7 @@
                         </div>
 
                         <div class="ev-card-body">
-                            <span class="ev-card-meta">{{ $package->guest_capacity }} Tamu <span>&bull;</span> {{ $package->duration ?? 'Sesuai paket' }}</span>
+                            <span class="ev-card-meta">{{ $package->guest_capacity }} Tamu{{ $package->event_period ? ' • ' . $package->event_period : '' }}</span>
                             <strong>{{ $package->name }}</strong>
                             <p>Paket lengkap dengan {{ $package->vendors->count() }} vendor terpilih</p>
 

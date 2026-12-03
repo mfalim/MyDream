@@ -184,7 +184,7 @@
                                 <div>
                                     <span class="wo-badge wo-badge-gold">PAKET LENGKAP</span>
                                     <h2 style="font-size: 24px; font-weight: 700; margin: 8px 0;">{{ $package->name }}</h2>
-                                    <p style="color: #6b7280;">{{ $package->guest_capacity }} Tamu • {{ $package->duration ?? 'Sesuai paket' }}</p>
+                                    <p style="color: #6b7280;">{{ $package->guest_capacity }} Tamu{{ $package->event_period ? ' • ' . $package->event_period : '' }}</p>
                                 </div>
                             </div>
 

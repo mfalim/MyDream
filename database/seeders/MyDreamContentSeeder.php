@@ -69,22 +69,21 @@ class MyDreamContentSeeder extends Seeder
         }
 
         $packages = [
-            ['royal-garden-wedding', 'Royal Garden Wedding', 'Resepsi taman dengan venue, dekorasi, rias, dan katering lengkap untuk keluarga besar.', 300, 8, true,
+            ['royal-garden-wedding', 'Royal Garden Wedding', 'Resepsi taman dengan venue, dekorasi, rias, dan katering lengkap untuk keluarga besar.', 300, true,
                 'photo-1519741497674-611481863552', ['gedung-soetrisno-hadi', 'samudra-atelier-decor', 'marlene-hariman-makeup', 'umara-catering']],
-            ['akad-minimalis-champagne', 'Akad Minimalis Champagne', 'Akad intim dengan dekorasi backdrop champagne dan rias pengantin natural.', 80, 4, true,
+            ['akad-minimalis-champagne', 'Akad Minimalis Champagne', 'Akad intim dengan dekorasi backdrop champagne dan rias pengantin natural.', 80, true,
                 'photo-1465495976277-4387d4b0b4c6', ['samudra-atelier-decor', 'marlene-hariman-makeup']],
-            ['grand-ballroom-surabaya', 'Grand Ballroom Surabaya', 'Resepsi ballroom megah: venue, dekorasi, busana pengantin, dan dokumentasi.', 500, 6, true,
+            ['grand-ballroom-surabaya', 'Grand Ballroom Surabaya', 'Resepsi ballroom megah: venue, dekorasi, busana pengantin, dan dokumentasi.', 500, true,
                 'photo-1522673607200-164d1b6ce486', ['grand-ballroom-mulia', 'stupa-caspea-decor', 'axioo-photography', 'atelier-han-tjen']],
-            ['busana-dan-dokumentasi-surabaya', 'Busana & Dokumentasi Surabaya', 'Paket busana pengantin custom dan dokumentasi foto-video.', null, 8, false,
+            ['busana-dan-dokumentasi-surabaya', 'Busana & Dokumentasi Surabaya', 'Paket busana pengantin custom dan dokumentasi foto-video.', null, false,
                 'photo-1594552072238-b8a33785b261', ['atelier-han-tjen', 'axioo-photography']],
         ];
 
-        foreach ($packages as [$slug, $name, $description, $capacity, $duration, $featured, $photoId, $members]) {
+        foreach ($packages as [$slug, $name, $description, $capacity, $featured, $photoId, $members]) {
             $package = Package::updateOrCreate(['slug' => $slug], [
                 'name' => $name,
                 'description' => $description,
                 'guest_capacity' => $capacity,
-                'duration' => $duration,
                 'event_period' => 'Sepanjang tahun',
                 'availability_date' => now()->addMonths(12)->toDateString(),
                 'photo' => $img($photoId),

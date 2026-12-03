@@ -72,7 +72,6 @@ class PackageController extends Controller
             'name' => [$partial ? 'sometimes' : 'required', 'string', 'max:255', 'unique:packages,name' . ($package ? ',' . $package->getKey() : '')],
             'description' => ['nullable', 'string'],
             'availability_date' => ['nullable', 'date'],
-            'duration' => ['nullable', 'numeric', 'min:0.01', 'max:365'],
             'guest_capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'event_period' => ['nullable', 'string', 'max:50'],
             'is_featured' => ['sometimes', 'boolean'],

@@ -13,7 +13,6 @@ class Package extends Model
         'description',
         'availability_date',
         'guest_capacity',
-        'duration',
         'event_period',
         'photo',
         'is_featured',
@@ -22,7 +21,6 @@ class Package extends Model
     protected $casts = [
         'guest_capacity' => 'integer',
         'availability_date' => 'date',
-        'duration' => 'decimal:2',
         'is_featured' => 'boolean',
     ];
 
@@ -58,22 +56,6 @@ class Package extends Model
         $vendors = $this->relationLoaded('vendors') ? $this->vendors : $this->vendors()->get();
 
         return (float) $vendors->sum('price');
-    }
-
-    /** Durasi efektif paket dalam satuan hari kalender (>= 1). */
-    public function effectiveDurationDays(): int
-    {
-        $duration = (float) ($this->duration ?? 0);
-
-        return $duration > 0 ? max(1, (int) ceil($duration)) : 1;
-    }
-
-    /** Hitung tanggal selesai event otomatis berdasarkan tanggal mulai & durasi paket. */
-    public function computeEndDate($startDate): string
-    {
-        return \Carbon\Carbon::parse($startDate)
-            ->addDays($this->effectiveDurationDays() - 1)
-            ->toDateString();
     }
 
     /**

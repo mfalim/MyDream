@@ -352,6 +352,8 @@ body.member-portal .member-event-card {
 }
 
 .member-stat-card {
+    display: flex;
+    flex-direction: column;
     padding: 20px;
     border: 1px solid var(--wo-border);
     border-radius: var(--wo-radius-lg);
@@ -389,14 +391,20 @@ body.member-portal .member-event-card {
     margin: 0;
     color: var(--wo-primary);
     font-family: var(--wo-font-display);
-    font-size: clamp(1.65rem, 2.2vw, 2.2rem);
+    font-size: clamp(1.55rem, 2vw, 2.05rem);
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
+}
+
+.member-stat-card .stat-value.is-currency {
+    font-size: clamp(1.25rem, 1.65vw, 1.7rem);
+    white-space: nowrap;
 }
 
 .member-stat-card .stat-sub {
     display: block;
-    margin-top: 6px;
+    margin-top: auto;
+    padding-top: 8px;
     color: var(--wo-text-muted);
     font-size: 0.76rem;
 }
@@ -744,7 +752,7 @@ body.member-portal .member-event-card {
     margin-top: 3px;
 }
 
-.task-text.completed {
+.task-text.completed .task-title-text {
     color: var(--wo-text-muted);
     text-decoration: line-through;
 }
@@ -827,28 +835,71 @@ body.member-portal .member-event-card {
 
 .coord-team-row {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 0.8fr 1fr auto;
+    grid-template-columns: minmax(140px, 1.35fr) minmax(122px, 1fr) minmax(92px, 0.75fr) minmax(120px, 1fr) auto;
     gap: 12px;
-    align-items: center;
+    align-items: end;
     padding: 14px;
     background: #fff;
     border: 1px solid var(--wo-border);
     border-radius: 13px;
 }
 
+.coord-col-member,
+.coord-col-fee {
+    align-self: center;
+    min-width: 0;
+}
+
+.coord-member-meta {
+    font-size: 0.8rem;
+    color: var(--wo-text-muted);
+    margin-top: 2px;
+}
+
+.coord-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.coord-field-label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--wo-text-muted);
+    margin-bottom: 5px;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.coord-fee-amount {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--wo-primary);
+    white-space: nowrap;
+}
+
+.coord-col-action {
+    display: flex;
+    align-items: flex-end;
+}
+
 .coord-input,
 .coord-select {
     width: 100%;
-    padding: 7px 10px;
+    height: 38px;
+    padding: 0 10px;
     border: 1px solid var(--wo-border-strong);
     border-radius: 9px;
     font-size: 0.84rem;
+    line-height: 36px;
     background: #fff;
     color: var(--wo-ink);
 }
 
 .coord-save-btn {
-    padding: 8px 16px;
+    height: 38px;
+    padding: 0 16px;
     border: 0;
     border-radius: 999px;
     background: var(--wo-primary);
@@ -857,6 +908,10 @@ body.member-portal .member-event-card {
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     transition: background 0.18s ease, transform 0.18s ease;
 }
 

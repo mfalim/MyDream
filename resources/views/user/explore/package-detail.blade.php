@@ -47,8 +47,10 @@
                 <p class="overview-location">
                     <i class="bi bi-people"></i>
                     {{ $package->guest_capacity }} Tamu
-                    <span>•</span>
-                    {{ $package->duration ?? 'Sesuai paket' }}
+                    @if ($package->event_period)
+                        <span>•</span>
+                        {{ $package->event_period }}
+                    @endif
                 </p>
             </div>
 
@@ -80,11 +82,6 @@
             <div>
                 <i class="bi bi-people"></i>
                 {{ $package->guest_capacity }} Tamu
-            </div>
-
-            <div>
-                <i class="bi bi-clock"></i>
-                {{ $package->duration ?? 'Sesuai paket' }}
             </div>
 
             <div>
@@ -207,16 +204,6 @@
                         </span>
                         <strong>
                             {{ $package->guest_capacity }} Tamu
-                        </strong>
-                    </div>
-
-                    <div class="booking-row">
-                        <span>
-                            <i class="bi bi-clock"></i>
-                            Durasi
-                        </span>
-                        <strong>
-                            {{ $package->duration ?? 'Sesuai paket' }}
                         </strong>
                     </div>
 

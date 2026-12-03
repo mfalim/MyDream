@@ -552,9 +552,8 @@ class ClientController extends Controller
             ]);
             $booking->ensureInvoiceNumber();
 
-            $endDate = $package
-                ? $package->computeEndDate($data['event_date'])
-                : \Carbon\Carbon::parse($data['event_date'])->toDateString();
+            // Default acara 1 hari (end_date = event_date); multi-day diatur oleh Admin bila klien request.
+            $endDate = \Carbon\Carbon::parse($data['event_date'])->toDateString();
 
             $event = Event::create([
                 'booking_id' => $booking->id,

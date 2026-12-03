@@ -460,7 +460,7 @@
             const keep = select.value || select.dataset.selected || '';
             const options = ['<option value="">Otomatis</option>'];
             list.forEach((d, i) => {
-                options.push(`<option value="${fmt(d)}">Hari ${i + 1} — ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}</option>`);
+                options.push(`<option value="${fmt(d)}">Hari ke-${i + 1} (${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()})</option>`);
             });
             select.innerHTML = options.join('');
             select.value = list.some(d => fmt(d) === keep) ? keep : '';

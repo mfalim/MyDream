@@ -46,11 +46,6 @@
             </a>
 
             <div class="member-navbar-actions">
-                <span class="status-dot-badge status-{{ $currentStatus }}" id="topbarStatusBadge">
-                    <span class="dot"></span>
-                    <span class="status-text">{{ $statusMeta[$currentStatus]['label'] }}</span>
-                </span>
-
                 <a href="{{ route('home') }}" target="_blank" rel="noopener" class="member-nav-link" title="Kunjungi Website">
                     <i class="bi bi-house"></i>
                     <span>Website</span>
@@ -96,13 +91,11 @@
                     </div>
                 </div>
 
-                <div class="member-hero-meta">
-                    <span class="hero-pill"><i class="bi bi-calendar-heart"></i> {{ $stats['total_events'] }} Event</span>
-                    @if(($stats['coordinator_events'] ?? 0) > 0)
-                        <span class="hero-pill"><i class="bi bi-shield-check"></i> {{ $stats['coordinator_events'] }} Lead Coordinator</span>
-                    @endif
-                    <span class="hero-pill"><i class="bi bi-list-check"></i> {{ $stats['total_schedules'] }} Tugas Saya</span>
-                </div>
+                @if(($stats['coordinator_events'] ?? 0) > 0)
+                    <div class="member-hero-meta">
+                        <span class="hero-pill"><i class="bi bi-shield-check"></i> Lead Coordinator di {{ $stats['coordinator_events'] }} Event</span>
+                    </div>
+                @endif
             </div>
 
             <div class="availability-card">
@@ -148,6 +141,7 @@
                 </div>
                 <div class="stat-label">Event Diikuti</div>
                 <p class="stat-value">{{ $stats['total_events'] }}</p>
+                <small class="stat-sub">Total penugasan acara</small>
             </div>
 
             <div class="member-stat-card">
@@ -156,6 +150,7 @@
                 </div>
                 <div class="stat-label">Tugas Saya</div>
                 <p class="stat-value">{{ $stats['total_schedules'] }}</p>
+                <small class="stat-sub">Jadwal vendor yang ditangani</small>
             </div>
 
             <div class="member-stat-card">
@@ -164,14 +159,15 @@
                 </div>
                 <div class="stat-label">Tugas Selesai</div>
                 <p class="stat-value">{{ $stats['approved'] }}</p>
+                <small class="stat-sub">Dari {{ $stats['total_schedules'] }} total tugas</small>
             </div>
 
             <div class="member-stat-card">
                 <div class="stat-icon" style="background: var(--wo-warning-soft); color: var(--wo-warning);">
                     <i class="bi bi-wallet2"></i>
                 </div>
-                <div class="stat-label">Daily Fee / ACC</div>
-                <p class="stat-value">Rp {{ number_format((float) ($member->daily_fee ?? 0), 0, ',', '.') }}</p>
+                <div class="stat-label">Tarif Harian</div>
+                <p class="stat-value is-currency">Rp {{ number_format((float) ($member->daily_fee ?? 0), 0, ',', '.') }}</p>
                 <small class="stat-sub">
                     Tervalidasi Admin: <strong>Rp {{ number_format((float) ($stats['approved_fee'] ?? 0), 0, ',', '.') }}</strong>
                 </small>
@@ -258,7 +254,7 @@
                                 @endif
                             </div>
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                                <span>Total Fee: <strong>Rp {{ number_format((float) ($eventMember->total_fee ?? 0), 0, ',', '.') }}</strong></span>
+                                <span>Total Honor: <strong>Rp {{ number_format((float) ($eventMember->total_fee ?? 0), 0, ',', '.') }}</strong></span>
                                 <span class="pill-badge {{ $myPayClass }}">{{ $myPayLabel }}</span>
                                 @if($eventMember->payout_proof_url)
                                     <a href="{{ $eventMember->payout_proof_url }}" target="_blank" class="pill-badge pay-approved">
@@ -302,7 +298,7 @@
                                             <div class="task-text {{ $task->status === 'approved' ? 'completed' : '' }}" id="text-{{ $task->id }}">
                                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                                                     <div>
-                                                        <span>{{ $task->activity }}</span>
+                                                        <span class="task-title-text">{{ $task->activity }}</span>
                                                         @if($task->status === 'rejected')
                                                             <span class="pill-badge status-rejected">Kendala / Ditolak</span>
                                                         @endif
@@ -348,7 +344,7 @@
                                                 <small>
                                                     <i class="bi bi-clock"></i>
                                                     @if($eventMember->event?->is_multi_day)
-                                                        <strong>Hari {{ $task->day_number }}</strong> ({{ $task->start_time?->locale('id')->translatedFormat('d M') }}) &bull;
+                                                        <strong>Hari ke-{{ $task->day_number }}</strong> ({{ $task->start_time?->locale('id')->translatedFormat('d M') }}) &bull;
                                                     @endif
                                                     {{ $task->time_range_label }}
                                                     @if($task->location)
@@ -393,32 +389,32 @@
                                             };
                                         @endphp
                                         <div class="coord-team-row">
-                                            <div>
+                                            <div class="coord-col-member">
                                                 <strong>{{ $teamEm->member?->name ?? 'Member' }}</strong>
-                                                <div style="font-size: 0.8rem; color: var(--wo-text-muted);">
+                                                <div class="coord-member-meta">
                                                     {{ $teamEm->member?->call_sign ?? '-' }} • {{ $teamEm->role }}
                                                 </div>
                                             </div>
 
-                                            <div>
-                                                <label style="display:block; font-size:0.75rem; color:var(--wo-text-muted); margin-bottom:3px;">Kehadiran</label>
+                                            <div class="coord-field">
+                                                <label class="coord-field-label">Kehadiran</label>
                                                 <select class="coord-select team-att-status" {{ $isLocked ? 'disabled' : '' }}>
-                                                    <option value="present" @selected(($teamEm->attendance_status ?? 'present') === 'present')>Present (Hadir)</option>
-                                                    <option value="late" @selected($teamEm->attendance_status === 'late')>Late (Terlambat)</option>
-                                                    <option value="absent" @selected($teamEm->attendance_status === 'absent')>Absent (Tidak Hadir)</option>
+                                                    <option value="present" @selected(($teamEm->attendance_status ?? 'present') === 'present')>Hadir</option>
+                                                    <option value="late" @selected($teamEm->attendance_status === 'late')>Terlambat</option>
+                                                    <option value="absent" @selected($teamEm->attendance_status === 'absent')>Tidak Hadir</option>
                                                 </select>
                                             </div>
 
-                                            <div>
-                                                <label style="display:block; font-size:0.75rem; color:var(--wo-text-muted); margin-bottom:3px;">Jam Kerja (Maks {{ 24 * ($eventMember->event?->duration_days ?? 1) }}j)</label>
+                                            <div class="coord-field">
+                                                <label class="coord-field-label" title="Maksimal {{ 24 * ($eventMember->event?->duration_days ?? 1) }} jam">Jam Kerja</label>
                                                 <input type="number" step="0.25" min="0" max="{{ 24 * ($eventMember->event?->duration_days ?? 1) }}" class="coord-input team-actual-hours"
                                                     value="{{ number_format((float) ($teamEm->actual_hours ?? 0), 2, '.', '') }}"
                                                     {{ $isLocked ? 'disabled' : '' }}>
                                             </div>
 
-                                            <div>
-                                                <div style="font-size: 0.78rem; color: var(--wo-text-muted);">Estimasi Fee:</div>
-                                                <strong style="font-size: 0.9rem; color: var(--wo-primary);">
+                                            <div class="coord-col-fee">
+                                                <div class="coord-field-label">Estimasi Honor</div>
+                                                <strong class="coord-fee-amount">
                                                     Rp {{ number_format((float) ($teamEm->total_fee ?? 0), 0, ',', '.') }}
                                                 </strong>
                                                 <div>
@@ -426,7 +422,7 @@
                                                 </div>
                                             </div>
 
-                                            <div>
+                                            <div class="coord-col-action">
                                                 <button type="button" class="coord-save-btn"
                                                     onclick="saveTeamAttendance(this, {{ $eventMember->event_id }}, {{ $teamEm->member_id }})"
                                                     {{ $isLocked ? 'disabled' : '' }}>

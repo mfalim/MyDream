@@ -44,7 +44,7 @@
                 </div>
 
                 {{-- FAKTA --}}
-                <div data-reveal class="grid gap-4 rounded-2xl bg-cream-dark/60 p-6 sm:grid-cols-4">
+                <div data-reveal class="grid gap-4 rounded-2xl bg-cream-dark/60 p-6 sm:grid-cols-3">
                     <div>
                         <p class="text-xs uppercase tracking-wide text-ink/40">Kapasitas</p>
                         <p class="mt-1 font-display text-base font-semibold">@if ($package->guest_capacity)<span data-count="{{ $package->guest_capacity }}">{{ $package->guest_capacity }}</span> tamu @else Hubungi kami @endif</p>
@@ -52,10 +52,6 @@
                     <div>
                         <p class="text-xs uppercase tracking-wide text-ink/40">Periode</p>
                         <p class="mt-1 font-display text-base font-semibold">{{ $package->event_period ?: 'Fleksibel' }}</p>
-                    </div>
-                    <div>
-                        <p class="text-xs uppercase tracking-wide text-ink/40">Durasi</p>
-                        <p class="mt-1 font-display text-base font-semibold">{{ $package->duration ? (float) $package->duration . ' jam' : 'Sesuai paket' }}</p>
                     </div>
                     <div>
                         <p class="text-xs uppercase tracking-wide text-ink/40">Vendor</p>

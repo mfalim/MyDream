@@ -92,7 +92,7 @@ class Event extends Model
             $options[] = [
                 'day' => $i + 1,
                 'date' => $date->toDateString(),
-                'label' => 'Hari ' . ($i + 1) . ' — ' . $date->translatedFormat('d M Y'),
+                'label' => 'Hari ke-' . ($i + 1) . ' (' . $date->translatedFormat('d M Y') . ')',
             ];
         }
 

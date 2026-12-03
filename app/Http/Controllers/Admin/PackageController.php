@@ -33,7 +33,6 @@ class PackageController extends Controller
             [
                 'name' => 'required|string|max:255|unique:packages,name',
                 'availability_date' => 'required|date|after_or_equal:today',
-                'duration' => 'nullable|numeric|min:0.01|max:365',
                 'guest_capacity' => 'required|integer|min:1|max:10000',
                 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
                 'description' => 'nullable|string|max:5000',
@@ -47,8 +46,6 @@ class PackageController extends Controller
                 'name.max' => 'Nama paket maksimal 255 karakter',
                 'availability_date.required' => 'Tanggal ketersediaan harus diisi',
                 'availability_date.after_or_equal' => 'Tanggal ketersediaan tidak boleh kurang dari hari ini',
-                'duration.min' => 'Durasi minimal 0.01 hari',
-                'duration.max' => 'Durasi maksimal 365 hari',
                 'guest_capacity.required' => 'Kapasitas tamu harus diisi',
                 'guest_capacity.min' => 'Kapasitas tamu minimal 1',
                 'guest_capacity.max' => 'Kapasitas tamu maksimal 10000',
@@ -73,10 +70,6 @@ class PackageController extends Controller
 
         if (Schema::hasColumn('packages', 'availability_date')) {
             $payload['availability_date'] = $request->availability_date;
-        }
-
-        if (Schema::hasColumn('packages', 'duration')) {
-            $payload['duration'] = $request->duration;
         }
 
         if (Schema::hasColumn('packages', 'guest_capacity')) {
@@ -130,7 +123,6 @@ class PackageController extends Controller
             [
                 'name' => 'required|string|max:255|unique:packages,name,' . $package->id,
                 'availability_date' => 'required|date',
-                'duration' => 'nullable|numeric|min:0.01|max:365',
                 'guest_capacity' => 'required|integer|min:1|max:10000',
                 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
                 'description' => 'nullable|string|max:5000',
@@ -144,8 +136,6 @@ class PackageController extends Controller
                 'name.max' => 'Nama paket maksimal 255 karakter',
                 'availability_date.required' => 'Tanggal ketersediaan harus diisi',
                 'availability_date.date' => 'Format tanggal ketersediaan tidak valid',
-                'duration.min' => 'Durasi minimal 0.01 hari',
-                'duration.max' => 'Durasi maksimal 365 hari',
                 'guest_capacity.required' => 'Kapasitas tamu harus diisi',
                 'guest_capacity.min' => 'Kapasitas tamu minimal 1',
                 'guest_capacity.max' => 'Kapasitas tamu maksimal 10000',
@@ -166,10 +156,6 @@ class PackageController extends Controller
 
         if (Schema::hasColumn('packages', 'availability_date')) {
             $updatePayload['availability_date'] = $request->availability_date;
-        }
-
-        if (Schema::hasColumn('packages', 'duration')) {
-            $updatePayload['duration'] = $request->duration;
         }
 
         if (Schema::hasColumn('packages', 'guest_capacity')) {

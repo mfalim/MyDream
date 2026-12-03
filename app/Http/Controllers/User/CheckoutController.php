@@ -256,9 +256,8 @@ class CheckoutController extends Controller
             // Terbitkan invoice saat booking dibuat agar nomornya tersedia di riwayat.
             $booking->ensureInvoiceNumber();
 
-            $endDate = $package
-                ? $package->computeEndDate($validated['event_date'])
-                : \Carbon\Carbon::parse($validated['event_date'])->toDateString();
+            // Default acara 1 hari (end_date = event_date); multi-day diatur oleh Admin bila klien request.
+            $endDate = \Carbon\Carbon::parse($validated['event_date'])->toDateString();
 
             $event = Event::create([
                 'booking_id' => $booking->id,

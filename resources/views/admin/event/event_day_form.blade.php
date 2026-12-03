@@ -498,9 +498,28 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function attachRemoveEvent(btn) {
         btn.addEventListener('click', function() {
+            const row = this.closest('.vendor-item');
             const vendorItems = vendorList.querySelectorAll('.vendor-item');
             if (vendorItems.length > 1) {
-                this.closest('.vendor-item').remove();
+                row.remove();
+            } else if (row) {
+                row.querySelectorAll('select').forEach(select => {
+                    select.value = select.name === 'vendor_status[]' ? 'pending' : '';
+                    select.dataset.selected = '';
+                });
+                row.querySelectorAll('input').forEach(input => {
+                    if (input.type === 'checkbox') {
+                        input.checked = false;
+                        delete input.dataset.userTouched;
+                    } else if (input.name === 'vendor_start_time[]') {
+                        input.value = '09:00';
+                    } else if (input.name === 'vendor_end_time[]') {
+                        input.value = '17:00';
+                    } else {
+                        input.value = '';
+                    }
+                });
+                if (window.ScheduleDays) window.ScheduleDays.refresh();
             }
         });
     }
