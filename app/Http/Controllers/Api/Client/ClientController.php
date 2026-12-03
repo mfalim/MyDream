@@ -497,7 +497,7 @@ class ClientController extends Controller
             'venue_name' => ['required', 'string', 'max:255'],
             'venue_address' => ['required', 'string', 'max:1000'],
             'venue_city' => ['required', 'string', 'max:100'],
-            'venue_province' => ['required', 'string', 'max:100'],
+            'venue_province' => ['required', 'string', 'in:Jawa Timur'],
             'venue_maps' => ['nullable', 'string', 'max:1000'],
             'guest_count' => ['required', 'integer', 'min:1', 'max:10000'],
             'event_date' => ['required', 'date'],

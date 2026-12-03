@@ -130,6 +130,16 @@
                                 @endif
                             </div>
                         </div>
+                        @if($event->booking?->notes)
+                        <div class="col-md-12 mb-3">
+                            <div class="p-3 rounded-3 border" style="background: #FDF6E9; border-color: #E7CFA8 !important;">
+                                <div class="small fw-bold text-uppercase mb-1" style="color: #8b560e; letter-spacing: 0.04em;">
+                                    <i class="bi bi-chat-left-text me-1"></i>Catatan / Permintaan Klien
+                                </div>
+                                <div class="small text-dark" style="white-space: pre-line;">{{ $event->booking->notes }}</div>
+                            </div>
+                        </div>
+                        @endif
                         <div class="col-md-6">
                             <label class="text-muted small mb-1">Status Acara</label>
                             <div>

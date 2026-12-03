@@ -117,6 +117,16 @@
                                 <option value="lainnya" {{ $event->event_type == 'lainnya' ? 'selected' : '' }}>Lainnya</option>
                             </select>
                         </div>
+                        @if($event->booking?->notes)
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border" style="background: #FDF6E9; border-color: #E7CFA8 !important;">
+                                <div class="small fw-bold text-uppercase mb-1" style="color: #8b560e; letter-spacing: 0.04em;">
+                                    <i class="bi bi-chat-left-text me-1"></i>Catatan / Permintaan Klien saat Checkout
+                                </div>
+                                <div class="small text-dark" style="white-space: pre-line;">{{ $event->booking->notes }}</div>
+                            </div>
+                        </div>
+                        @endif
                         <div class="col-md-6">
                             <label class="wo-label">Tanggal Acara (Mulai) <span class="req">*</span></label>
                             <input type="date" class="wo-control" name="event_date" value="{{ $event->event_date?->format('Y-m-d') }}" required>

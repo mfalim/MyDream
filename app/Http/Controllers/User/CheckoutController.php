@@ -201,15 +201,17 @@ class CheckoutController extends Controller
             'venue_name' => 'required|string|max:255',
             'venue_address' => 'required|string|max:1000',
             'venue_city' => 'required|string|max:100',
-            'venue_province' => 'required|string|max:100',
+            'venue_province' => 'required|string|in:Jawa Timur',
             'venue_maps' => 'nullable|string|max:1000',
             'guest_count' => 'required|integer|min:1|max:' . $guestCapacity,
             'event_date' => 'required|date|after:today',
+            'notes' => 'nullable|string|max:1000',
         ], [
             'venue_name.required' => 'Nama venue wajib diisi',
             'venue_address.required' => 'Alamat venue wajib diisi',
             'venue_city.required' => 'Kota venue wajib diisi',
             'venue_province.required' => 'Provinsi venue wajib diisi',
+            'venue_province.in' => 'Saat ini layanan hanya tersedia di Provinsi Jawa Timur',
             'guest_count.required' => 'Jumlah tamu wajib diisi',
             'guest_count.min' => 'Jumlah tamu minimal 1 orang',
             'guest_count.max' => 'Jumlah tamu tidak boleh melebihi kapasitas yang dipilih (:max orang)',
@@ -251,6 +253,7 @@ class CheckoutController extends Controller
                 'venue_maps' => $validated['venue_maps'] ?? null,
                 'guest_count' => $validated['guest_count'],
                 'total_price' => $totalPrice,
+                'notes' => $validated['notes'] ?? null,
                 'status' => 'pending',
             ]);
             // Terbitkan invoice saat booking dibuat agar nomornya tersedia di riwayat.

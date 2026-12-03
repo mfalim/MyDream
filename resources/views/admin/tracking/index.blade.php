@@ -318,6 +318,15 @@
                             </div>
                         </div>
 
+                        @if($booking->notes)
+                            <div class="modal-section-card" style="background: #FDF6E9; border-color: #E7CFA8;">
+                                <div class="small fw-bold text-uppercase mb-1" style="color: #8b560e; letter-spacing: 0.05em;">
+                                    <i class="bi bi-chat-left-text me-1"></i>Catatan / Permintaan Klien
+                                </div>
+                                <div class="small" style="color: #2B211C; white-space: pre-line;">{{ $booking->notes }}</div>
+                            </div>
+                        @endif
+
                         <div class="modal-section-card">
                             <label class="form-label fw-semibold mb-1" for="status{{ $booking->id }}">Status Booking <span class="text-danger">*</span></label>
                             <select class="form-select" id="status{{ $booking->id }}">

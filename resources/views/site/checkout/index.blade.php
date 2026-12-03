@@ -76,31 +76,26 @@
                         @error('venue_address') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
                     </div>
                     @php
-                        $wilayah = \App\Support\Wilayah::all();
-                        $selectedProvince = old('venue_province', 'Jawa Timur');
+                        $selectedProvince = 'Jawa Timur';
                         $selectedCity = old('venue_city');
                         $cityOptions = \App\Support\Wilayah::cities($selectedProvince);
                     @endphp
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="venue_province" class="text-xs font-medium text-ink/60">Provinsi</label>
-                            <select id="venue_province" name="venue_province" required class="{{ $field }}">
-                                <option value="">Pilih provinsi</option>
-                                @foreach ($wilayah as $row)
-                                    <option value="{{ $row['name'] }}" @selected($selectedProvince === $row['name'])>{{ $row['name'] }}</option>
-                                @endforeach
-                            </select>
+                            <input id="venue_province" type="text" name="venue_province" value="{{ $selectedProvince }}" readonly required class="{{ $field }} cursor-not-allowed bg-cream/60 text-ink/70">
+                            <p class="mt-1 text-xs text-ink/40">Layanan saat ini khusus wilayah Jawa Timur.</p>
                             @error('venue_province') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label for="venue_city" class="text-xs font-medium text-ink/60">Kota / Kabupaten</label>
-                            <select id="venue_city" name="venue_city" required class="{{ $field }}" @disabled(empty($cityOptions))>
+                            <select id="venue_city" name="venue_city" required class="{{ $field }}">
                                 <option value="">Pilih kota / kabupaten</option>
                                 @foreach ($cityOptions as $city)
                                     <option value="{{ $city }}" @selected($selectedCity === $city)>{{ $city }}</option>
                                 @endforeach
                             </select>
-                            <p class="mt-1 text-xs text-ink/40" id="city-hint">{{ count($cityOptions) ? count($cityOptions) . ' kota / kabupaten di ' . $selectedProvince : 'Pilih provinsi terlebih dahulu' }}</p>
+                            <p class="mt-1 text-xs text-ink/40" id="city-hint">{{ count($cityOptions) }} kota / kabupaten di {{ $selectedProvince }}</p>
                             @error('venue_city') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -109,7 +104,17 @@
                         <button type="button" data-wilayah-quick="Jawa Timur|Kabupaten Jember" class="rounded-full border border-maroon/30 px-3 py-1 font-semibold text-maroon transition-colors hover:bg-maroon-light">Jember</button>
                         <button type="button" data-wilayah-quick="Jawa Timur|Kota Surabaya" class="rounded-full border border-maroon/30 px-3 py-1 font-semibold text-maroon transition-colors hover:bg-maroon-light">Surabaya</button>
                     </div>
-                    <script type="application/json" id="wilayah-data">{!! json_encode($wilayah, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+                </div>
+
+                {{-- CATATAN --}}
+                <div class="space-y-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
+                    <h2 class="font-display text-lg font-semibold">3. Catatan / Permintaan Khusus <span class="text-xs font-normal text-ink/40">(Opsional)</span></h2>
+                    <div>
+                        <label for="notes" class="text-xs font-medium text-ink/60">Catatan untuk Tim WO</label>
+                        <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="Misal: request pelaksanaan lebih dari 1 hari, nuansa warna, atau kebutuhan teknis khusus..." class="{{ $field }}">{{ old('notes') }}</textarea>
+                        <p class="mt-1 text-xs text-ink/45">Acara bawaan berdurasi 1 hari. Jika membutuhkan lebih dari 1 hari, tuliskan detailnya di sini agar disesuaikan oleh Admin WO.</p>
+                        @error('notes') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
+                    </div>
                 </div>
             </form>
 
@@ -185,44 +190,15 @@
 
 @push('scripts')
     <script>
-        // Provinsi -> Kota/Kabupaten bertingkat. Data tertanam di halaman, tidak memanggil layanan luar.
+        // Provinsi terkunci di Jawa Timur; tombol cepat langsung memilih Kota/Kabupaten.
         (function () {
-            var holder = document.getElementById('wilayah-data');
-            var prov = document.getElementById('venue_province');
             var city = document.getElementById('venue_city');
-            var hint = document.getElementById('city-hint');
-            if (!holder || !prov || !city) { return; }
-            var data = JSON.parse(holder.textContent);
-
-            function fill(province, selected) {
-                var row = data.filter(function (r) { return r.name === province; })[0];
-                var list = row ? row.cities : [];
-                city.innerHTML = '';
-                var first = document.createElement('option');
-                first.value = '';
-                first.textContent = 'Pilih kota / kabupaten';
-                city.appendChild(first);
-                list.forEach(function (name) {
-                    var o = document.createElement('option');
-                    o.value = name;
-                    o.textContent = name;
-                    city.appendChild(o);
-                });
-                city.disabled = list.length === 0;
-                if (selected && list.indexOf(selected) > -1) { city.value = selected; }
-                if (hint) { hint.textContent = list.length ? list.length + ' kota / kabupaten di ' + province : 'Pilih provinsi terlebih dahulu'; }
-            }
-
-            prov.addEventListener('change', function () {
-                fill(prov.value, '');
-                if (!city.disabled) { city.focus(); }
-            });
+            if (!city) { return; }
 
             Array.prototype.forEach.call(document.querySelectorAll('[data-wilayah-quick]'), function (btn) {
                 btn.addEventListener('click', function () {
                     var parts = btn.getAttribute('data-wilayah-quick').split('|');
-                    prov.value = parts[0];
-                    fill(parts[0], parts[1]);
+                    if (parts[1]) { city.value = parts[1]; }
                 });
             });
         })();
