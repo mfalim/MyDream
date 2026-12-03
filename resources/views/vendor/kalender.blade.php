@@ -294,12 +294,12 @@
                                             type="button"
                                             class="calendar-event"
                                             data-calendar-event
-                                            data-event-date="{{ $tanggal['date'] }}"
+                                            data-event-date="{{ $event->date_label ?? $tanggal['date'] }}"
                                             data-event-name="{{ $event->name }}"
                                             data-event-type="{{ $event->event_type ?? '-' }}"
                                             data-event-guests="{{ $event->guest_count ?? '-' }}"
-                                            data-event-start="{{ $event->start_time ?? '-' }}"
-                                            data-event-end="{{ $event->end_time ?? '-' }}"
+                                            data-event-start="{{ $event->start_time ? \Illuminate\Support\Carbon::parse($event->start_time)->format('H:i') : '-' }}"
+                                            data-event-end="{{ $event->end_time ? \Illuminate\Support\Carbon::parse($event->end_time)->format('H:i') : '-' }}"
                                             data-event-status="{{ $event->status ?? '-' }}"
                                             data-event-notes="{{ $event->notes ?? '-' }}"
                                         >
@@ -308,7 +308,7 @@
 
                                             @if($event->start_time)
                                                 <br>
-                                                {{ substr($event->start_time, 0, 5) }}
+                                                {{ \Illuminate\Support\Carbon::parse($event->start_time)->format('H:i') }}
                                             @endif
                                         </button>
                                     @endforeach

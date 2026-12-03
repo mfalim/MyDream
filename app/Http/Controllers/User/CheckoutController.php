@@ -256,12 +256,17 @@ class CheckoutController extends Controller
             // Terbitkan invoice saat booking dibuat agar nomornya tersedia di riwayat.
             $booking->ensureInvoiceNumber();
 
+            $endDate = $package
+                ? $package->computeEndDate($validated['event_date'])
+                : \Carbon\Carbon::parse($validated['event_date'])->toDateString();
+
             $event = Event::create([
                 'booking_id' => $booking->id,
                 'package_id' => $packageId,
                 'name' => 'Pernikahan ' . $client->groom_name . ' & ' . $client->bride_name,
                 'event_type' => 'wedding',
                 'event_date' => $validated['event_date'],
+                'end_date' => $endDate,
                 'guest_count' => $validated['guest_count'],
                 'status' => 'scheduled',
             ]);
@@ -302,9 +307,11 @@ class CheckoutController extends Controller
             $schedules = $event->schedules;
 
             if ($schedules->isNotEmpty()) {
+                $minStart = $schedules->min('start_time');
+                $maxEnd = $schedules->max('end_time');
                 $event->update([
-                    'start_time' => $schedules->min('start_time'),
-                    'end_time' => $schedules->max('end_time'),
+                    'start_time' => $minStart ? \Carbon\Carbon::parse($minStart)->format('H:i:s') : null,
+                    'end_time' => $maxEnd ? \Carbon\Carbon::parse($maxEnd)->format('H:i:s') : null,
                 ]);
             }
 

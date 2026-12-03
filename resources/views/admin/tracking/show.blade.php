@@ -281,7 +281,7 @@
                         </div>
                     @endif
 
-                    @forelse($event->eventMembers as $eventMember)
+                    @forelse($event->eventMembers->sortBy(fn ($em) => $em->roleRank()) as $eventMember)
                     @php
                         $isCoord = $eventMember->isCoordinator();
                         $payStatus = $eventMember->payment_status ?? 'pending';
@@ -308,7 +308,7 @@
                             <div class="d-flex align-items-center gap-1 flex-wrap">
                                 <span class="fw-semibold" style="color: #5C1620;">{{ $eventMember->member?->name ?? 'Member #' . $eventMember->member_id }}</span>
                                 @if($isCoord)
-                                    <span class="badge badge-wo-coord">Coordinator Utama</span>
+                                    <span class="badge badge-wo-coord">Lead Coordinator</span>
                                 @endif
                             </div>
                             <small class="text-muted d-block">{{ $eventMember->role ?? 'Member' }} ({{ $eventMember->member?->call_sign ?? '-' }})</small>
@@ -372,8 +372,8 @@
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold mb-1">Jam Kerja Aktual</label>
-                                    <input type="number" step="0.25" min="0" max="24" class="form-control form-control-sm actual-hours" value="{{ number_format((float) ($eventMember->actual_hours ?? 0), 2, '.', '') }}" data-event-id="{{ $event->id }}" data-member-id="{{ $eventMember->member_id }}">
+                                    <label class="form-label small fw-semibold mb-1">Jam Kerja Aktual (Maks {{ 24 * $event->duration_days }} jam)</label>
+                                    <input type="number" step="0.25" min="0" max="{{ 24 * $event->duration_days }}" class="form-control form-control-sm actual-hours" value="{{ number_format((float) ($eventMember->actual_hours ?? 0), 2, '.', '') }}" data-event-id="{{ $event->id }}" data-member-id="{{ $eventMember->member_id }}">
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-semibold mb-1">Tunjangan / Allowance (Rp)</label>
@@ -455,15 +455,29 @@
                             <td>
                                 @if($schedule->status === 'approved' && $schedule->vendor)
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    @if($event->is_multi_day)
+                                    <select class="form-select form-select-sm schedule-date-start" style="width: 145px;" aria-label="Hari mulai {{ $schedule->vendor->name }}">
+                                        @foreach($event->date_options as $opt)
+                                            <option value="{{ $opt['date'] }}" @selected($schedule->start_time?->toDateString() === $opt['date'])>{{ $opt['label'] }}</option>
+                                        @endforeach
+                                    </select>
+                                    @endif
                                     <input type="time" class="form-control form-control-sm schedule-time-start"
                                         aria-label="Jam mulai {{ $schedule->vendor->name }}"
-                                        value="{{ $schedule->start_time ? date('H:i', strtotime($schedule->start_time)) : '' }}"
-                                        style="width: 125px;" required>
+                                        value="{{ $schedule->start_time ? $schedule->start_time->format('H:i') : '' }}"
+                                        style="width: 120px;" required>
                                     <span>-</span>
+                                    @if($event->is_multi_day)
+                                    <select class="form-select form-select-sm schedule-date-end" style="width: 145px;" aria-label="Hari selesai {{ $schedule->vendor->name }}">
+                                        @foreach($event->date_options as $opt)
+                                            <option value="{{ $opt['date'] }}" @selected(($schedule->end_time?->toDateString() ?? $schedule->start_time?->toDateString()) === $opt['date'])>{{ $opt['label'] }}</option>
+                                        @endforeach
+                                    </select>
+                                    @endif
                                     <input type="time" class="form-control form-control-sm schedule-time-end"
                                         aria-label="Jam selesai {{ $schedule->vendor->name }}"
-                                        value="{{ $schedule->end_time ? date('H:i', strtotime($schedule->end_time)) : '' }}"
-                                        style="width: 125px;">
+                                        value="{{ $schedule->end_time ? $schedule->end_time->format('H:i') : '' }}"
+                                        style="width: 120px;">
                                     <button type="button" class="btn btn-sm btn-outline-primary save-schedule-time"
                                         data-schedule-id="{{ $schedule->id }}" title="Simpan jam vendor">
                                         <i class="bi bi-save"></i>
@@ -471,10 +485,10 @@
                                 </div>
                                 @else
                                 <small>
-                                    {{ $schedule->start_time ? date('H:i', strtotime($schedule->start_time)) : '-' }}
-                                    @if($schedule->end_time)
-                                    - {{ date('H:i', strtotime($schedule->end_time)) }}
+                                    @if($event->is_multi_day && $schedule->start_time)
+                                        <span class="badge bg-light text-dark border me-1">Hari {{ $schedule->day_number }}</span>
                                     @endif
+                                    {{ $schedule->start_time ? $schedule->time_range_label : '-' }}
                                 </small>
                                 @endif
                             </td>
@@ -559,14 +573,31 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    document.querySelectorAll('.schedule-date-start').forEach(select => {
+        select.addEventListener('change', function() {
+            const wrap = this.closest('td');
+            const endSelect = wrap && wrap.querySelector('.schedule-date-end');
+            if (endSelect && endSelect.value < this.value) {
+                endSelect.value = this.value;
+            }
+        });
+    });
+
     document.querySelectorAll('.save-schedule-time').forEach(button => {
         button.addEventListener('click', function() {
             const row = this.closest('tr');
+            const startDateEl = row.querySelector('.schedule-date-start');
+            const endDateEl = row.querySelector('.schedule-date-end');
+            const startDate = startDateEl ? startDateEl.value : null;
+            const endDate = endDateEl ? endDateEl.value : startDate;
             const startTime = row.querySelector('.schedule-time-start').value;
             const endTime = row.querySelector('.schedule-time-end').value;
 
-            if (!startTime || (endTime && endTime <= startTime)) {
-                window.showMyDreamToast('Isi jam mulai dan pastikan jam selesai setelah jam mulai.', 'warning', 'Waktu Tidak Valid');
+            const startKey = (startDate || '2000-01-01') + ' ' + startTime;
+            const endKey = endTime ? ((endDate || startDate || '2000-01-01') + ' ' + endTime) : null;
+
+            if (!startTime || (endKey && endKey <= startKey)) {
+                window.showMyDreamToast('Isi jam mulai dan pastikan waktu selesai setelah waktu mulai.', 'warning', 'Waktu Tidak Valid');
                 return;
             }
 
@@ -577,7 +608,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                 },
-                body: JSON.stringify({ start_time: startTime, end_time: endTime || null })
+                body: JSON.stringify({
+                    start_date: startDate,
+                    end_date: endDate,
+                    start_time: startTime,
+                    end_time: endTime || null
+                })
             })
             .then(response => response.json())
             .then(data => {

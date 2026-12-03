@@ -47,8 +47,11 @@
                     <h2 class="font-display text-lg font-semibold">1. Waktu Acara</h2>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="event_date" class="text-xs font-medium text-ink/60">Tanggal pelaksanaan</label>
+                            <label for="event_date" class="text-xs font-medium text-ink/60">Tanggal pelaksanaan{{ $isPackage && (float) ($package->duration ?? 0) > 1 ? ' (mulai)' : '' }}</label>
                             <input id="event_date" type="date" name="event_date" value="{{ old('event_date') }}" min="{{ now()->addDay()->toDateString() }}" required class="{{ $field }}">
+                            @if ($isPackage && (int) ceil((float) ($package->duration ?? 1)) > 1)
+                                <p class="mt-1 text-xs text-ink/55">Paket ini berlangsung <strong>{{ (int) ceil((float) $package->duration) }} hari</strong> (tanggal selesai dihitung otomatis).</p>
+                            @endif
                             @error('event_date') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
                         </div>
                         <div>
@@ -127,6 +130,7 @@
                         <p class="font-display text-base font-semibold text-ink">{{ $package->name }}</p>
                         <p class="mt-0.5 text-xs text-ink/60">
                             {{ $package->guest_capacity ? 'Kapasitas maks. ' . number_format($package->guest_capacity, 0, ',', '.') . ' tamu' : 'Kapasitas fleksibel' }}
+                            @if ((float) ($package->duration ?? 0) > 0) · {{ (int) ceil((float) $package->duration) }} hari @endif
                             @if ($package->event_period) · {{ $package->event_period }} @endif
                             · {{ $vendors->count() }} vendor
                         </p>

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Models\Category;
+use App\Models\MemberCategory;
 use App\Models\Vendor;
 use App\Models\VendorPhoto;
 use App\Models\Package;
@@ -77,6 +78,48 @@ class DatabaseSeeder extends Seeder
         foreach ($categoriesList as $catName) {
             $cat = Category::firstOrCreate(['name' => $catName]);
             $categoriesMap[$catName] = $cat->id;
+        }
+
+        // 3b. KATEGORI MEMBER (Grouping: division, position, specialization)
+        $memberCategoriesSeed = [
+            MemberCategory::TYPE_DIVISION => [
+                'Show & Stage Management',
+                'Client & VIP Hospitality',
+                'AV, Lighting & Multimedia',
+                'Logistik & Protokoler',
+            ],
+            MemberCategory::TYPE_POSITION => [
+                'Show Director',
+                'Stage Manager',
+                'Lead Coordinator',
+                'Vendor Coordinator',
+                'Floor Coordinator',
+                'Coordinator',
+                'Crew',
+                'Assistant',
+                'Bride & Groom Assistant',
+                'VIP & Family Liaison',
+                'Runner / Logistics Crew',
+            ],
+            MemberCategory::TYPE_SPECIALIZATION => [
+                'Show Calling & Rundown',
+                'VIP & Guest Protocol',
+                'Bride & Groom Handling',
+                'Traditional Ceremony & Adat',
+                'Vendor & Loading Coordination',
+                'Catering & F&B Control',
+                'Logistics & Equipment',
+                'Audio',
+                'Lighting',
+                'Multimedia & LED',
+                'Hospitality',
+            ],
+        ];
+
+        foreach ($memberCategoriesSeed as $type => $names) {
+            foreach ($names as $name) {
+                MemberCategory::firstOrCreate(['type' => $type, 'name' => $name]);
+            }
         }
 
         // 4. VENDOR & AKUN USER VENDOR (Menyiapkan akun untuk masing-masing vendor)
@@ -369,7 +412,7 @@ class DatabaseSeeder extends Seeder
             $vendorIds = [];
             foreach ($pkg['vendors'] as $vSlug) {
                 if (isset($vendorModelMap[$vSlug])) {
-                    $vendorIds[$vendorModelMap[$vSlug]->id] = ['status' => 'active'];
+                    $vendorIds[] = $vendorModelMap[$vSlug]->id;
                 }
             }
             $package->vendors()->sync($vendorIds);

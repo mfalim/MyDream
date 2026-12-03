@@ -127,11 +127,16 @@
                                 <option value="lainnya">Lainnya</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="wo-label">Tanggal Acara <span class="req">*</span></label>
+                        <div class="col-md-4">
+                            <label class="wo-label">Tanggal Mulai Acara <span class="req">*</span></label>
                             <input type="date" class="wo-control" name="event_date" required>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="wo-label">Tanggal Selesai (Opsional)</label>
+                            <input type="date" class="wo-control" name="end_date">
+                            <small class="text-muted d-block mt-1" id="eventDurationInfo">Durasi: 1 hari</small>
+                        </div>
+                        <div class="col-md-4">
                             <label class="wo-label">Jumlah Tamu Undangan</label>
                             <input type="number" class="wo-control" name="guest_count" id="guestCountInput" placeholder="Contoh: 300">
                         </div>
@@ -297,6 +302,20 @@
                                         </button>
                                     </div>
                                 </div>
+                                <div class="row g-2 mt-2 pt-2 border-top schedule-day-row" style="display:none;">
+                                    <div class="col-md-4">
+                                        <label class="wo-label">Hari Mulai Jadwal</label>
+                                        <select class="wo-select sched-start-date" name="vendor_start_date[]">
+                                            <option value="">Otomatis</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="wo-label">Hari Selesai Jadwal</label>
+                                        <select class="wo-select sched-end-date" name="vendor_end_date[]">
+                                            <option value="">Otomatis</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -389,6 +408,20 @@ document.addEventListener('DOMContentLoaded', function() {
                                     </select>
                                 </div>
                             </div>
+                            <div class="row g-2 mt-2 pt-2 border-top schedule-day-row" style="display:none;">
+                                <div class="col-md-4">
+                                    <label class="wo-label">Hari Mulai Jadwal</label>
+                                    <select class="wo-select sched-start-date" name="package_vendor_start_date[]">
+                                        <option value="">Otomatis</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="wo-label">Hari Selesai Jadwal</label>
+                                    <select class="wo-select sched-end-date" name="package_vendor_end_date[]">
+                                        <option value="">Otomatis</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                     `;
                 });
@@ -397,6 +430,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             packageVendorsList.innerHTML = vendorHTML;
+            if (window.ScheduleDays) window.ScheduleDays.refresh();
         } else {
             customVendorSection.style.display = 'block';
             packageVendorsDisplay.style.display = 'none';
@@ -459,6 +493,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         vendorList.appendChild(newVendorItem);
         attachRemoveEvent(newVendorItem.querySelector('.remove-vendor-btn'));
+        if (window.ScheduleDays) window.ScheduleDays.refresh();
     });
 
     function attachRemoveEvent(btn) {
@@ -525,4 +560,5 @@ document.addEventListener('DOMContentLoaded', function() {
     attachTeamMemberSelectionHandlers(document);
 });
 </script>
+@include('admin.event._schedule_days_script')
 @endsection

@@ -123,13 +123,13 @@
                         @endphp
                         <tr>
                             <td><strong style="color: var(--wo-maroon);">{{ $jadwal->event_name }}</strong></td>
-                            <td class="text-nowrap">{{ \Carbon\Carbon::parse($jadwal->event_date)->locale('id')->translatedFormat('d M Y') }}</td>
+                            <td class="text-nowrap">{{ \Carbon\Carbon::parse($jadwal->start_time ?? $jadwal->event_date)->locale('id')->translatedFormat('d M Y') }}</td>
                             <td>{{ $jadwal->activity }}</td>
                             <td>{{ $jadwal->location ?: '-' }}</td>
                             <td class="text-nowrap">
-                                {{ $jadwal->start_time ? substr($jadwal->start_time, 0, 5) : '-' }}
+                                {{ $jadwal->start_time ? \Carbon\Carbon::parse($jadwal->start_time)->format('H:i') : '-' }}
                                 @if ($jadwal->end_time)
-                                    – {{ substr($jadwal->end_time, 0, 5) }}
+                                    – {{ \Carbon\Carbon::parse($jadwal->end_time)->format('H:i') }}
                                 @endif
                             </td>
                             <td><span class="wo-badge {{ $stClass }}">{{ $stLabel }}</span></td>

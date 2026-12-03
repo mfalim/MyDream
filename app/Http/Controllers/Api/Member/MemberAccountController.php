@@ -50,6 +50,8 @@ class MemberAccountController extends Controller
             ->orderBy('start_time', 'asc')
             ->get();
 
+        $eventMembers->each(fn ($em) => $em->event?->syncScheduleDayNumbers());
+
         $stats = [
             'total_schedules' => $schedules->count(),
             'pending' => $schedules->where('status', 'pending')->count(),
@@ -143,7 +145,7 @@ class MemberAccountController extends Controller
         if (!$myEventMember || !$myEventMember->isCoordinator()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya Coordinator Utama event yang dapat menugaskan PIC jadwal.',
+                'message' => 'Hanya Lead Coordinator event yang dapat menugaskan PIC jadwal.',
             ], 403);
         }
 
@@ -198,11 +200,11 @@ class MemberAccountController extends Controller
         if (!$myEventMember || !$myEventMember->isCoordinator()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya Coordinator Utama yang dapat menginput kehadiran anggota tim.',
+                'message' => 'Hanya Lead Coordinator yang dapat menginput kehadiran anggota tim.',
             ], 403);
         }
 
-        $targetEventMember = EventMember::with('member')
+        $targetEventMember = EventMember::with(['member', 'event'])
             ->where('event_id', $eventId)
             ->where('member_id', $memberId)
             ->firstOrFail();
@@ -214,9 +216,11 @@ class MemberAccountController extends Controller
             ], 422);
         }
 
+        $maxHours = $targetEventMember->event?->max_attendance_hours ?? 24;
+
         $validated = $request->validate([
             'attendance_status' => 'required|in:present,late,absent',
-            'actual_hours' => 'required|numeric|min:0|max:24',
+            'actual_hours' => 'required|numeric|min:0|max:' . $maxHours,
         ]);
 
         $targetEventMember->attendance_status = $validated['attendance_status'];

@@ -86,7 +86,12 @@
                                 <tr>
                                     <td>{{ $event->name }}</td>
                                     <td>{{ $event->event_type ? \App\Support\Label::eventType($event->event_type) : '-' }}</td>
-                                    <td>{{ $event->event_date?->format('d/m/Y') ?? '-' }}</td>
+                                    <td>
+                                        {{ $event->date_label }}
+                                        @if ($event->is_multi_day)
+                                            <span class="wo-badge wo-badge-neutral" style="margin-left:4px;">{{ $event->duration_days }} Hari</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $event->guest_count ?? '-' }}</td>
                                     <td>{{ $event->start_time ? \Illuminate\Support\Carbon::parse($event->start_time)->format('H:i') : '-' }}</td>
                                     <td>{{ $event->end_time ? \Illuminate\Support\Carbon::parse($event->end_time)->format('H:i') : '-' }}</td>
@@ -115,8 +120,11 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @php $hasVendor = false; @endphp
-                                    @foreach ($event->schedules as $schedule)
+                                    @php
+                                        $hasVendor = false;
+                                        $event->syncScheduleDayNumbers();
+                                    @endphp
+                                    @foreach ($event->schedules->sortBy('start_time') as $schedule)
                                         @if ($schedule->vendor)
                                             @php
                                                 $hasVendor = true;
@@ -134,9 +142,10 @@
                                                 </td>
                                                 <td>{{ $vendor->category?->name ?? 'Tanpa kategori' }}</td>
                                                 <td>
-                                                    {{ $schedule->start_time ? \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') : '-' }}
-                                                    –
-                                                    {{ $schedule->end_time ? \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') : '-' }}
+                                                    @if ($event->is_multi_day)
+                                                        <span class="wo-badge wo-badge-neutral" style="margin-right:4px;">Hari {{ $schedule->day_number }}</span>
+                                                    @endif
+                                                    {{ $schedule->time_range_label }}
                                                 </td>
                                                 <td>
                                                     <span class="wo-badge {{ ['approved' => 'wo-badge-green', 'pending' => 'wo-badge-gold', 'rejected' => 'wo-badge-red'][$scheduleStatus] ?? 'wo-badge-neutral' }}">

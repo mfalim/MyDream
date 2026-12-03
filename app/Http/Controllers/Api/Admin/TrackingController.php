@@ -70,13 +70,34 @@ class TrackingController extends Controller
 
     public function updateScheduleTime(Request $request, int $scheduleId)
     {
-        $schedule = Schedule::whereNotNull('vendor_id')->findOrFail($scheduleId);
+        $schedule = Schedule::with('event')->whereNotNull('vendor_id')->findOrFail($scheduleId);
         abort_unless($schedule->status === 'approved', 422, 'Only approved vendor schedules can be timed.');
         $data = $request->validate([
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
+            'end_time' => ['nullable', 'date_format:H:i'],
         ]);
-        $schedule->update($data);
+
+        $event = $schedule->event;
+        $defaultDate = $schedule->start_time?->toDateString()
+            ?? $event?->event_date?->toDateString()
+            ?? now()->toDateString();
+
+        $startDate = $data['start_date'] ?? $defaultDate;
+        $endDate = $data['end_date'] ?? $startDate;
+
+        [$startDt, $endDt] = $event
+            ? $event->resolveScheduleWindow($startDate, $data['start_time'], $endDate, $data['end_time'] ?? null)
+            : [
+                \Carbon\Carbon::parse($startDate . ' ' . $data['start_time']),
+                ! empty($data['end_time']) ? \Carbon\Carbon::parse($endDate . ' ' . $data['end_time']) : null,
+            ];
+
+        $schedule->update([
+            'start_time' => $startDt->format('Y-m-d H:i:s'),
+            'end_time' => $endDt?->format('Y-m-d H:i:s'),
+        ]);
 
         return response()->json(['data' => $schedule->fresh()]);
     }

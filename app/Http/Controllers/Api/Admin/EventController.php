@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Vendor;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,9 +13,13 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Event::with(['booking.client', 'package', 'schedules.vendor', 'eventMembers.member'])->latest('event_date');
+        $paginator = Event::with(['booking.client', 'package', 'schedules.vendor', 'eventMembers.member'])
+            ->latest('event_date')
+            ->paginate($request->integer('per_page', 20));
 
-        return response()->json($query->paginate($request->integer('per_page', 20)));
+        $paginator->getCollection()->each(fn (Event $e) => $e->syncScheduleDayNumbers());
+
+        return response()->json($paginator);
     }
 
     public function store(Request $request)
@@ -23,21 +28,22 @@ class EventController extends Controller
         $event = DB::transaction(function () use ($data) {
             $schedules = $data['schedules'] ?? [];
             unset($data['schedules']);
+            $data['end_date'] = $data['end_date'] ?? $data['event_date'];
             $event = Event::create($data);
-            foreach ($schedules as $schedule) {
-                $vendor = isset($schedule['vendor_id']) ? Vendor::findOrFail($schedule['vendor_id']) : null;
-                $event->schedules()->create($schedule + ['activity' => $vendor?->name ?? 'Activity']);
-            }
+            $this->persistSchedules($event, $schedules);
 
             return $event;
         });
 
-        return response()->json(['data' => $event->load('schedules.vendor')], 201);
+        return response()->json(['data' => $event->load('schedules.vendor')->syncScheduleDayNumbers()], 201);
     }
 
     public function show(int $id)
     {
-        return response()->json(['data' => Event::with(['booking.client', 'package', 'schedules.vendor', 'schedules.member', 'eventMembers.member'])->findOrFail($id)]);
+        $event = Event::with(['booking.client', 'package', 'schedules.vendor', 'schedules.member', 'eventMembers.member'])->findOrFail($id);
+        $event->syncScheduleDayNumbers();
+
+        return response()->json(['data' => $event]);
     }
 
     public function update(Request $request, int $id)
@@ -48,16 +54,14 @@ class EventController extends Controller
         unset($data['schedules']);
         DB::transaction(function () use ($event, $data, $schedules) {
             $event->update($data);
+            $event->refresh();
             if ($schedules !== null) {
                 $event->schedules()->delete();
-                foreach ($schedules as $schedule) {
-                    $vendor = isset($schedule['vendor_id']) ? Vendor::findOrFail($schedule['vendor_id']) : null;
-                    $event->schedules()->create($schedule + ['activity' => $vendor?->name ?? 'Activity']);
-                }
+                $this->persistSchedules($event, $schedules);
             }
         });
 
-        return response()->json(['data' => $event->fresh()->load('schedules.vendor')]);
+        return response()->json(['data' => $event->fresh()->load('schedules.vendor')->syncScheduleDayNumbers()]);
     }
 
     public function destroy(int $id)
@@ -67,6 +71,35 @@ class EventController extends Controller
         return response()->json(['message' => 'Event deleted.']);
     }
 
+    private function persistSchedules(Event $event, array $schedules): void
+    {
+        foreach ($schedules as $schedule) {
+            $vendor = isset($schedule['vendor_id']) ? Vendor::findOrFail($schedule['vendor_id']) : null;
+            [$startDt, $endDt] = $event->resolveScheduleWindow(
+                $schedule['start_date'] ?? null,
+                $schedule['start_time'] ?? '09:00',
+                $schedule['end_date'] ?? null,
+                $schedule['end_time'] ?? '17:00',
+                $vendor?->name
+            );
+
+            unset($schedule['start_date'], $schedule['end_date']);
+            $schedule['start_time'] = $startDt->format('Y-m-d H:i:s');
+            $schedule['end_time'] = $endDt->format('Y-m-d H:i:s');
+
+            $event->schedules()->create($schedule + ['activity' => $vendor?->name ?? 'Activity']);
+        }
+
+        $minStart = $event->schedules()->min('start_time');
+        $maxEnd = $event->schedules()->max('end_time');
+        if ($minStart || $maxEnd) {
+            $event->update([
+                'start_time' => $minStart ? Carbon::parse($minStart)->format('H:i:s') : null,
+                'end_time' => $maxEnd ? Carbon::parse($maxEnd)->format('H:i:s') : null,
+            ]);
+        }
+    }
+
     private function eventData(Request $request, bool $partial = false): array
     {
         return $request->validate([
@@ -74,6 +107,7 @@ class EventController extends Controller
             'name' => [$partial ? 'sometimes' : 'required', 'string', 'max:255'],
             'event_type' => ['nullable', 'string', 'max:100'],
             'event_date' => [$partial ? 'sometimes' : 'required', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:event_date'],
             'guest_count' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'package_id' => ['nullable', 'exists:packages,id'],
             'notes' => ['nullable', 'string'],
@@ -83,6 +117,8 @@ class EventController extends Controller
             'schedules.*.member_id' => ['nullable', 'exists:members,id'],
             'schedules.*.activity' => ['nullable', 'string', 'max:255'],
             'schedules.*.location' => ['nullable', 'string', 'max:255'],
+            'schedules.*.start_date' => ['nullable', 'date_format:Y-m-d'],
+            'schedules.*.end_date' => ['nullable', 'date_format:Y-m-d'],
             'schedules.*.start_time' => ['nullable', 'date_format:H:i'],
             'schedules.*.end_time' => ['nullable', 'date_format:H:i'],
             'schedules.*.status' => ['sometimes', 'in:pending,approved,rejected'],

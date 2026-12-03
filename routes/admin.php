@@ -236,16 +236,6 @@ Route::middleware(['auth', EnsureUserRole::class . ':admin'])
             'destroy',
         ]);
 
-        Route::post('/members/options/positions', [
-            MemberController::class,
-            'storePosition',
-        ])->name('members.options.positions.store');
-
-        Route::post('/members/options/specializations', [
-            MemberController::class,
-            'storeSpecialization',
-        ])->name('members.options.specializations.store');
-
         // =========================================================
         // COMPLETE EVENT
         // =========================================================

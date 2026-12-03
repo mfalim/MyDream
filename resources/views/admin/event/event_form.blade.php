@@ -128,8 +128,13 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="wo-label">Tanggal Acara <span class="req">*</span></label>
-                            <input type="date" class="wo-control" name="event_date" required>
+                            <label class="wo-label">Tanggal Acara (Mulai) <span class="req">*</span></label>
+                            <input type="date" class="wo-control" name="event_date" id="eventStartDate" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="wo-label">Tanggal Selesai <small class="text-muted">(isi bila acara lebih dari 1 hari)</small></label>
+                            <input type="date" class="wo-control" name="end_date" id="eventEndDate">
+                            <small class="text-muted" id="eventDurationInfo">Durasi: 1 hari</small>
                         </div>
                         <div class="col-md-6">
                             <label class="wo-label">Jumlah Tamu Undangan</label>
@@ -148,7 +153,7 @@
                         <div class="col-12">
                             <label class="wo-label">Catatan Event</label>
                             <textarea class="wo-control" name="event_notes" rows="2" placeholder="Catatan khusus untuk pelaksanaan event ini..."></textarea>
-                            <small class="text-muted d-block mt-1">Waktu mulai & selesai event akan otomatis disinkronkan dari jadwal vendor.</small>
+                            <small class="text-muted d-block mt-1">Waktu mulai & selesai event otomatis disinkronkan dari jadwal vendor. Seluruh jadwal wajib berada di dalam rentang tanggal acara.</small>
                         </div>
                     </div>
                 </div>
@@ -163,7 +168,7 @@
                         </div>
                         <div>
                             <h5>3. Tim Organizer</h5>
-                            <small>Gunakan role <strong>Lead Coordinator</strong> / <strong>Coordinator</strong> untuk Penanggung Jawab Utama Event</small>
+                            <small>Gunakan role <strong>Lead Coordinator</strong> untuk Penanggung Jawab Utama Event (berwenang mengatur PIC &amp; absensi kru)</small>
                         </div>
                     </div>
                     <button type="button" class="wo-btn-add" id="addTeamMemberBtn">
@@ -246,7 +251,7 @@
                     <div id="customVendorSection" style="display: block;">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
-                                <label class="wo-label mb-0">Daftar Vendor Kustom</label>
+                                <label class="wo-label mb-0" id="customVendorTitle">Daftar Vendor Kustom</label>
                                 <small class="text-muted">Tambahkan vendor dan tentukan member penanggung jawabnya</small>
                             </div>
                             <button type="button" class="wo-btn-add" id="addVendorBtn">
@@ -296,6 +301,18 @@
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
+                                    <div class="col-12 schedule-day-row" style="display:none;">
+                                        <div class="row g-2">
+                                            <div class="col-md-3">
+                                                <label class="wo-label">Hari Mulai</label>
+                                                <select class="wo-select sched-start-date" name="vendor_start_date[]"><option value="">Otomatis</option></select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="wo-label">Hari Selesai</label>
+                                                <select class="wo-select sched-end-date" name="vendor_end_date[]"><option value="">Otomatis</option></select>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -331,6 +348,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const vendorSection = document.getElementById('vendorSection');
     const packageSelect = document.getElementById('packageSelect');
     const customVendorSection = document.getElementById('customVendorSection');
+    const customVendorTitle = document.getElementById('customVendorTitle');
     const packageVendorsDisplay = document.getElementById('packageVendorsDisplay');
     const packageVendorsList = document.getElementById('packageVendorsList');
     const addVendorBtn = document.getElementById('addVendorBtn');
@@ -345,7 +363,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const selectedOption = packageSelect.options[packageSelect.selectedIndex];
 
         if (packageSelect.value && selectedOption) {
-            customVendorSection.style.display = 'none';
             packageVendorsDisplay.style.display = 'block';
 
             const vendors = JSON.parse(selectedOption.getAttribute('data-vendors') || '[]');
@@ -388,6 +405,18 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <option value="rejected">Ditolak</option>
                                     </select>
                                 </div>
+                                <div class="col-12 schedule-day-row" style="display:none;">
+                                    <div class="row g-2">
+                                        <div class="col-md-3">
+                                            <label class="wo-label">Hari Mulai</label>
+                                            <select class="wo-select sched-start-date" name="package_vendor_start_date[]"><option value="">Otomatis</option></select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="wo-label">Hari Selesai</label>
+                                            <select class="wo-select sched-end-date" name="package_vendor_end_date[]"><option value="">Otomatis</option></select>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -397,10 +426,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             packageVendorsList.innerHTML = vendorHTML;
+            if (window.ScheduleDays) window.ScheduleDays.refresh();
         } else {
-            customVendorSection.style.display = 'block';
             packageVendorsDisplay.style.display = 'none';
         }
+        customVendorTitle.textContent = packageSelect.value ? 'Sesi Tambahan Vendor (hari lain, opsional)' : 'Daftar Vendor Kustom';
     }
 
     bookingSelect.addEventListener('change', function() {
@@ -449,6 +479,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 select.value = 'pending';
             } else {
                 select.value = '';
+                select.dataset.selected = '';
             }
         });
         newVendorItem.querySelectorAll('input').forEach(input => {
@@ -459,6 +490,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         vendorList.appendChild(newVendorItem);
         attachRemoveEvent(newVendorItem.querySelector('.remove-vendor-btn'));
+        if (window.ScheduleDays) window.ScheduleDays.refresh();
     });
 
     function attachRemoveEvent(btn) {
@@ -525,4 +557,5 @@ document.addEventListener('DOMContentLoaded', function() {
     attachTeamMemberSelectionHandlers(document);
 });
 </script>
+@include('admin.event._schedule_days_script')
 @endsection

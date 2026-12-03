@@ -10,7 +10,10 @@ use App\Models\Package;
 use App\Models\Schedule;
 use App\Models\Vendor;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -33,22 +36,18 @@ class BookingController extends Controller
         return view('admin.event.event_form', compact('vendors', 'packages', 'bookings', 'members'));
     }
 
-    public function store(Request $request)
+    /** Aturan validasi jadwal vendor yang dipakai bersama oleh store() dan update(). */
+    private function scheduleRules(): array
     {
-        $validated = $request->validate([
-            'booking_id' => 'required|exists:bookings,id',
-            'event_name' => 'required|string|max:255',
-            'event_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
-            'event_type' => 'nullable|string|max:100',
-            'event_date' => 'required|date|after_or_equal:today',
-            'guest_count' => 'nullable|integer|min:1|max:10000',
-            'event_notes' => 'nullable|string|max:2000',
-            'event_status' => 'nullable|string|in:draft,scheduled,upcoming,ongoing,completed,cancelled',
-            'package_id' => 'nullable|exists:packages,id',
+        return [
             'vendor_id' => 'nullable|array',
             'vendor_id.*' => 'nullable|exists:vendors,id',
             'vendor_status' => 'nullable|array',
             'vendor_status.*' => 'nullable|in:pending,approved,rejected',
+            'vendor_start_date' => 'nullable|array',
+            'vendor_start_date.*' => 'nullable|date_format:Y-m-d',
+            'vendor_end_date' => 'nullable|array',
+            'vendor_end_date.*' => 'nullable|date_format:Y-m-d',
             'vendor_start_time' => 'nullable|array',
             'vendor_start_time.*' => 'nullable|date_format:H:i',
             'vendor_end_time' => 'nullable|array',
@@ -60,6 +59,10 @@ class BookingController extends Controller
             'package_vendor_member_id.*' => 'nullable|exists:members,id',
             'package_vendor_status' => 'nullable|array',
             'package_vendor_status.*' => 'nullable|in:pending,approved,rejected',
+            'package_vendor_start_date' => 'nullable|array',
+            'package_vendor_start_date.*' => 'nullable|date_format:Y-m-d',
+            'package_vendor_end_date' => 'nullable|array',
+            'package_vendor_end_date.*' => 'nullable|date_format:Y-m-d',
             'package_vendor_start_time' => 'nullable|array',
             'package_vendor_start_time.*' => 'nullable|date_format:H:i',
             'package_vendor_end_time' => 'nullable|array',
@@ -68,7 +71,34 @@ class BookingController extends Controller
             'team_member_id.*' => 'nullable|exists:members,id',
             'team_member_role' => 'nullable|array',
             'team_member_role.*' => 'nullable|string|max:100',
-        ], [
+        ];
+    }
+
+    private function scheduleMessages(): array
+    {
+        return [
+            'vendor_start_time.*.date_format' => 'Format waktu harus HH:MM',
+            'vendor_end_time.*.date_format' => 'Format waktu harus HH:MM',
+            'vendor_start_date.*.date_format' => 'Format tanggal jadwal tidak valid',
+            'vendor_end_date.*.date_format' => 'Format tanggal jadwal tidak valid',
+            'end_date.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai acara',
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate(array_merge([
+            'booking_id' => 'required|exists:bookings,id',
+            'event_name' => 'required|string|max:255',
+            'event_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+            'event_type' => 'nullable|string|max:100',
+            'event_date' => 'required|date|after_or_equal:today',
+            'end_date' => 'nullable|date|after_or_equal:event_date',
+            'guest_count' => 'nullable|integer|min:1|max:10000',
+            'event_notes' => 'nullable|string|max:2000',
+            'event_status' => 'nullable|string|in:draft,scheduled,upcoming,ongoing,completed,cancelled',
+            'package_id' => 'nullable|exists:packages,id',
+        ], $this->scheduleRules()), array_merge([
             'booking_id.required' => 'Booking harus dipilih',
             'booking_id.exists' => 'Booking tidak valid',
             'event_name.required' => 'Nama event harus diisi',
@@ -81,9 +111,7 @@ class BookingController extends Controller
             'guest_count.min' => 'Jumlah tamu minimal 1',
             'guest_count.max' => 'Jumlah tamu maksimal 10000',
             'event_notes.max' => 'Catatan maksimal 2000 karakter',
-            'vendor_start_time.*.date_format' => 'Format waktu harus HH:MM',
-            'vendor_end_time.*.date_format' => 'Format waktu harus HH:MM',
-        ]);
+        ], $this->scheduleMessages()));
 
         $status = Event::normalizeStatus($request->event_status ?? 'upcoming') ?? 'upcoming';
 
@@ -92,96 +120,26 @@ class BookingController extends Controller
             $photoPath = $request->file('event_photo')->store('events', 'public');
         }
 
-        $event = Event::create([
-            'booking_id' => $request->booking_id,
-            'name' => $request->event_name,
-            'photo' => $photoPath,
-            'event_type' => $request->event_type,
-            'event_date' => $request->event_date,
-            'guest_count' => $request->guest_count,
-            'start_time' => null,
-            'end_time' => null,
-            'package_id' => $request->package_id,
-            'notes' => $request->event_notes,
-            'status' => $status,
-        ]);
+        $event = DB::transaction(function () use ($request, $status, $photoPath) {
+            $event = Event::create([
+                'booking_id' => $request->booking_id,
+                'name' => $request->event_name,
+                'photo' => $photoPath,
+                'event_type' => $request->event_type,
+                'event_date' => $request->event_date,
+                'end_date' => $request->end_date ?: $request->event_date,
+                'guest_count' => $request->guest_count,
+                'start_time' => null,
+                'end_time' => null,
+                'package_id' => $request->package_id,
+                'notes' => $request->event_notes,
+                'status' => $status,
+            ]);
 
-        $vendorTimes = [];
+            $this->syncVendorSchedules($event, $request, collect());
 
-        if ($request->package_id) {
-            $selectedPackage = Package::with('vendors')->find($request->package_id);
-            $packageVendorStartTimes = $request->package_vendor_start_time ?? [];
-            $packageVendorEndTimes = $request->package_vendor_end_time ?? [];
-            $packageVendorMembers = $request->package_vendor_member_id ?? [];
-            $packageVendorStatuses = $request->package_vendor_status ?? [];
-
-            foreach ($selectedPackage->vendors as $index => $vendor) {
-                $startTime = $packageVendorStartTimes[$index]
-                    ?? ($request->vendor_start_time[$index] ?? null)
-                    ?: '09:00';
-                $endTime = $packageVendorEndTimes[$index]
-                    ?? ($request->vendor_end_time[$index] ?? null)
-                    ?: '17:00';
-                $memberId = $packageVendorMembers[$index] ?? null;
-                $scheduleStatus = $packageVendorStatuses[$index] ?? 'pending';
-
-                if ($startTime) {
-                    $vendorTimes[] = $startTime;
-                }
-                if ($endTime) {
-                    $vendorTimes[] = $endTime;
-                }
-
-                Schedule::create([
-                    'event_id' => $event->id,
-                    'vendor_id' => $vendor->id,
-                    'price' => $vendor->price,
-                    'paid_amount' => 0,
-                    'payment_status' => 'unpaid',
-                    'member_id' => $memberId ?: null,
-                    'activity' => $vendor->name,
-                    'location' => $event->booking?->venue_name,
-                    'start_time' => $startTime,
-                    'end_time' => $endTime,
-                    'status' => $scheduleStatus,
-                ]);
-            }
-        } else {
-            if ($request->has('vendor_id') && is_array($request->vendor_id)) {
-                foreach ($request->vendor_id as $index => $vendorId) {
-                    if ($vendorId) {
-                        $startTime = ($request->vendor_start_time[$index] ?? null) ?: '09:00';
-                        $endTime = ($request->vendor_end_time[$index] ?? null) ?: '17:00';
-                        $memberId = $request->vendor_member_id[$index] ?? null;
-
-                        if ($startTime) $vendorTimes[] = $startTime;
-                        if ($endTime) $vendorTimes[] = $endTime;
-
-                        $vendor = Vendor::find($vendorId);
-                        Schedule::create([
-                            'event_id' => $event->id,
-                            'vendor_id' => $vendorId,
-                            'price' => $vendor?->price,
-                            'paid_amount' => 0,
-                            'payment_status' => 'unpaid',
-                            'member_id' => $memberId ?: null,
-                            'activity' => $vendor ? $vendor->name : 'Vendor',
-                            'location' => $event->booking?->venue_name,
-                            'start_time' => $startTime,
-                            'end_time' => $endTime,
-                            'status' => $request->vendor_status[$index] ?? 'pending',
-                        ]);
-                    }
-                }
-            }
-        }
-
-        if (! empty($vendorTimes)) {
-            sort($vendorTimes);
-            $event->start_time = reset($vendorTimes);
-            $event->end_time = end($vendorTimes);
-            $event->save();
-        }
+            return $event;
+        });
 
         $teamAssignments = [];
         if ($request->has('team_member_id') && is_array($request->team_member_id)) {
@@ -214,39 +172,17 @@ class BookingController extends Controller
     public function update(Request $request, $id)
     {
         $event = Event::with('schedules')->findOrFail($id);
-        $validated = $request->validate([
+        $request->validate(array_merge([
             'event_name' => 'required|string|max:255',
             'event_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
             'event_type' => 'nullable|string|max:100',
             'event_date' => 'required|date',
+            'end_date' => 'nullable|date|after_or_equal:event_date',
             'guest_count' => 'nullable|integer|min:1|max:10000',
             'event_notes' => 'nullable|string|max:2000',
             'event_status' => 'nullable|string|in:draft,scheduled,upcoming,ongoing,completed,cancelled',
             'package_id' => 'nullable|exists:packages,id',
-            'vendor_id' => 'nullable|array',
-            'vendor_id.*' => 'nullable|exists:vendors,id',
-            'vendor_status' => 'nullable|array',
-            'vendor_status.*' => 'nullable|in:pending,approved,rejected',
-            'vendor_start_time' => 'nullable|array',
-            'vendor_start_time.*' => 'nullable|date_format:H:i',
-            'vendor_end_time' => 'nullable|array',
-            'vendor_end_time.*' => 'nullable|date_format:H:i',
-            'vendor_member_id' => 'nullable|array',
-            'vendor_member_id.*' => 'nullable|exists:members,id',
-            'package_vendor_id' => 'nullable|array',
-            'package_vendor_member_id' => 'nullable|array',
-            'package_vendor_member_id.*' => 'nullable|exists:members,id',
-            'package_vendor_status' => 'nullable|array',
-            'package_vendor_status.*' => 'nullable|in:pending,approved,rejected',
-            'package_vendor_start_time' => 'nullable|array',
-            'package_vendor_start_time.*' => 'nullable|date_format:H:i',
-            'package_vendor_end_time' => 'nullable|array',
-            'package_vendor_end_time.*' => 'nullable|date_format:H:i',
-            'team_member_id' => 'nullable|array',
-            'team_member_id.*' => 'nullable|exists:members,id',
-            'team_member_role' => 'nullable|array',
-            'team_member_role.*' => 'nullable|string|max:100',
-        ], [
+        ], $this->scheduleRules()), array_merge([
             'event_name.required' => 'Nama event harus diisi',
             'event_name.max' => 'Nama event maksimal 255 karakter',
             'event_photo.image' => 'File harus berupa gambar',
@@ -256,9 +192,7 @@ class BookingController extends Controller
             'guest_count.min' => 'Jumlah tamu minimal 1',
             'guest_count.max' => 'Jumlah tamu maksimal 10000',
             'event_notes.max' => 'Catatan maksimal 2000 karakter',
-            'vendor_start_time.*.date_format' => 'Format waktu harus HH:MM',
-            'vendor_end_time.*.date_format' => 'Format waktu harus HH:MM',
-        ]);
+        ], $this->scheduleMessages()));
 
         $photoPath = $event->photo;
         if ($request->hasFile('event_photo')) {
@@ -271,16 +205,30 @@ class BookingController extends Controller
         $wasCompleted = $event->status === 'completed';
         $nextStatus = Event::normalizeStatus($request->event_status ?? $event->status) ?? $event->status;
 
-        $event->update([
-            'name' => $request->event_name,
-            'photo' => $photoPath,
-            'event_type' => $request->event_type,
-            'event_date' => $request->event_date,
-            'guest_count' => $request->guest_count,
-            'package_id' => $request->package_id,
-            'notes' => $request->event_notes,
-            'status' => $nextStatus,
-        ]);
+        // Bila tanggal selesai dikosongkan, pertahankan durasi lama saat tanggal mulai digeser.
+        $newStart = Carbon::parse($request->event_date)->startOfDay();
+        $newEnd = $request->end_date
+            ? Carbon::parse($request->end_date)->startOfDay()
+            : $newStart->copy()->addDays(max(0, $event->duration_days - 1));
+
+        DB::transaction(function () use ($request, $event, $photoPath, $nextStatus, $newEnd) {
+            $event->update([
+                'name' => $request->event_name,
+                'photo' => $photoPath,
+                'event_type' => $request->event_type,
+                'event_date' => $request->event_date,
+                'end_date' => $newEnd->toDateString(),
+                'guest_count' => $request->guest_count,
+                'package_id' => $request->package_id,
+                'notes' => $request->event_notes,
+                'status' => $nextStatus,
+            ]);
+
+            $existingSchedules = $event->schedules()->orderBy('start_time')->orderBy('id')->get();
+            $event->schedules()->delete();
+
+            $this->syncVendorSchedules($event, $request, $existingSchedules);
+        });
 
         if (! $wasCompleted && $nextStatus === 'completed' && $event->booking) {
             app(NotificationService::class)->notifyBookingClient(
@@ -291,123 +239,6 @@ class BookingController extends Controller
                 '/my-rundown'
             );
         }
-
-        $existingSchedules = $event->schedules->keyBy('vendor_id');
-        $event->schedules()->delete();
-        $vendorTimes = [];
-
-        if ($request->package_id) {
-            $selectedPackage = Package::with('vendors')->find($request->package_id);
-
-            $packageVendorStartTimes = $request->package_vendor_start_time ?? [];
-            $packageVendorEndTimes = $request->package_vendor_end_time ?? [];
-            $packageVendorMembers = $request->package_vendor_member_id ?? [];
-            $packageVendorStatuses = $request->package_vendor_status ?? [];
-
-            foreach ($selectedPackage->vendors as $index => $vendor) {
-                $existingSchedule = $existingSchedules->get($vendor->id);
-
-                $startTime = $packageVendorStartTimes[$index] ?? null;
-                $endTime = $packageVendorEndTimes[$index] ?? null;
-
-                if (! $startTime && $existingSchedule && $existingSchedule->start_time) {
-                    $startTime = \Carbon\Carbon::parse($existingSchedule->start_time)->format('H:i');
-                }
-
-                if (! $endTime && $existingSchedule && $existingSchedule->end_time) {
-                    $endTime = \Carbon\Carbon::parse($existingSchedule->end_time)->format('H:i');
-                }
-
-                if (! $startTime) {
-                    $startTime = ($request->vendor_start_time[$index] ?? null) ?: '09:00';
-                }
-
-                if (! $endTime) {
-                    $endTime = ($request->vendor_end_time[$index] ?? null) ?: '17:00';
-                }
-
-                $memberId = array_key_exists($index, $packageVendorMembers)
-                    ? ($packageVendorMembers[$index] ?: null)
-                    : ($existingSchedule?->member_id);
-
-                $scheduleStatus = $packageVendorStatuses[$index]
-                    ?? ($existingSchedule?->status ?? 'pending');
-
-                if ($startTime) {
-                    $vendorTimes[] = $startTime;
-                }
-                if ($endTime) {
-                    $vendorTimes[] = $endTime;
-                }
-
-                Schedule::create([
-                    'event_id' => $event->id,
-                    'vendor_id' => $vendor->id,
-                    'price' => $existingSchedule?->price ?? $vendor->price,
-                    'agreed_fee' => $existingSchedule?->agreed_fee,
-                    'paid_amount' => $existingSchedule?->paid_amount ?? 0,
-                    'payment_status' => $existingSchedule?->payment_status ?? 'unpaid',
-                    'paid_at' => $existingSchedule?->paid_at,
-                    'payment_notes' => $existingSchedule?->payment_notes,
-                    'payout_proof_path' => $existingSchedule?->payout_proof_path,
-                    'member_id' => $memberId,
-                    'activity' => $existingSchedule?->activity ?: $vendor->name,
-                    'location' => $existingSchedule?->location ?? $event->booking?->venue_name,
-                    'start_time' => $startTime,
-                    'end_time' => $endTime,
-                    'notes' => $existingSchedule?->notes,
-                    'status' => $scheduleStatus,
-                ]);
-            }
-        } else {
-            if ($request->has('vendor_id') && is_array($request->vendor_id)) {
-                foreach ($request->vendor_id as $index => $vendorId) {
-                    if ($vendorId) {
-                        $existingSchedule = $existingSchedules->get((int) $vendorId);
-                        $startTime = ($request->vendor_start_time[$index] ?? null)
-                            ?: ($existingSchedule?->start_time ? \Carbon\Carbon::parse($existingSchedule->start_time)->format('H:i') : '09:00');
-                        $endTime = ($request->vendor_end_time[$index] ?? null)
-                            ?: ($existingSchedule?->end_time ? \Carbon\Carbon::parse($existingSchedule->end_time)->format('H:i') : '17:00');
-                        $memberId = ($request->vendor_member_id[$index] ?? null) ?: null;
-
-                        if ($startTime) $vendorTimes[] = $startTime;
-                        if ($endTime) $vendorTimes[] = $endTime;
-
-                        $vendor = Vendor::find($vendorId);
-                        Schedule::create([
-                            'event_id' => $event->id,
-                            'vendor_id' => $vendorId,
-                            'price' => $existingSchedule?->price ?? $vendor?->price,
-                            'agreed_fee' => $existingSchedule?->agreed_fee,
-                            'paid_amount' => $existingSchedule?->paid_amount ?? 0,
-                            'payment_status' => $existingSchedule?->payment_status ?? 'unpaid',
-                            'paid_at' => $existingSchedule?->paid_at,
-                            'payment_notes' => $existingSchedule?->payment_notes,
-                            'payout_proof_path' => $existingSchedule?->payout_proof_path,
-                            'member_id' => $memberId,
-                            'activity' => $vendor ? $vendor->name : ($existingSchedule?->activity ?? 'Vendor'),
-                            'location' => $existingSchedule?->location ?? $event->booking?->venue_name,
-                            'start_time' => $startTime,
-                            'end_time' => $endTime,
-                            'notes' => $existingSchedule?->notes,
-                            'status' => $request->vendor_status[$index] ?? ($existingSchedule?->status ?? 'pending'),
-                        ]);
-                    }
-                }
-            }
-        }
-
-        if (! empty($vendorTimes)) {
-            sort($vendorTimes);
-
-            $event->start_time = reset($vendorTimes);
-            $event->end_time = end($vendorTimes);
-        } else {
-            $event->start_time = null;
-            $event->end_time = null;
-        }
-
-        $event->save();
 
         $teamAssignments = [];
         if ($request->has('team_member_id') && is_array($request->team_member_id)) {
@@ -433,6 +264,125 @@ class BookingController extends Controller
         return redirect()->route('admin.events.index')->with('success', 'Event updated successfully!');
     }
 
+    /**
+     * Membangun jadwal vendor (schedules) dari form: baris vendor paket + baris vendor kustom / sesi tambahan.
+     * Setiap jadwal disimpan sebagai DATETIME penuh dan wajib berada di dalam [event_date .. end_date].
+     * Vendor yang sama boleh punya beberapa sesi (hari berbeda); nilai kontrak hanya melekat pada sesi pertama.
+     */
+    private function syncVendorSchedules(Event $event, Request $request, $existingSchedules): void
+    {
+        $event->loadMissing('booking');
+        $existingByVendor = $existingSchedules->groupBy('vendor_id')->map(fn ($group) => $group->values());
+
+        $rows = [];
+
+        if ($request->package_id) {
+            $selectedPackage = Package::with('vendors')->find($request->package_id);
+
+            $startTimes = $request->package_vendor_start_time ?? [];
+            $endTimes = $request->package_vendor_end_time ?? [];
+            $startDates = $request->package_vendor_start_date ?? [];
+            $endDates = $request->package_vendor_end_date ?? [];
+            $members = $request->package_vendor_member_id ?? [];
+            $statuses = $request->package_vendor_status ?? [];
+
+            foreach ($selectedPackage?->vendors ?? [] as $index => $vendor) {
+                $rows[] = [
+                    'vendor_id' => $vendor->id,
+                    'member_given' => array_key_exists($index, $members),
+                    'member_id' => ($members[$index] ?? null) ?: null,
+                    'status' => $statuses[$index] ?? null,
+                    'start_date' => $startDates[$index] ?? null,
+                    'start_time' => $startTimes[$index] ?? null,
+                    'end_date' => $endDates[$index] ?? null,
+                    'end_time' => $endTimes[$index] ?? null,
+                    'is_custom_row' => false,
+                ];
+            }
+        }
+
+        // Baris vendor kustom (tanpa paket) atau sesi tambahan vendor (pada paket).
+        foreach ((array) $request->vendor_id as $index => $vendorId) {
+            if (! $vendorId) {
+                continue;
+            }
+
+            $rows[] = [
+                'vendor_id' => (int) $vendorId,
+                'member_given' => true,
+                'member_id' => ($request->vendor_member_id[$index] ?? null) ?: null,
+                'status' => $request->vendor_status[$index] ?? null,
+                'start_date' => $request->vendor_start_date[$index] ?? null,
+                'start_time' => $request->vendor_start_time[$index] ?? null,
+                'end_date' => $request->vendor_end_date[$index] ?? null,
+                'end_time' => $request->vendor_end_time[$index] ?? null,
+                'is_custom_row' => true,
+            ];
+        }
+
+        $seen = [];
+        $starts = [];
+        $ends = [];
+        $vendorCache = [];
+
+        foreach ($rows as $row) {
+            $vendorId = (int) $row['vendor_id'];
+            $occurrence = $seen[$vendorId] = ($seen[$vendorId] ?? -1) + 1;
+            $existing = $existingByVendor->get($vendorId)?->get($occurrence);
+            $vendor = $vendorCache[$vendorId] ??= Vendor::find($vendorId);
+
+            [$start, $end] = $event->resolveScheduleWindow(
+                $row['start_date'] ?: $existing?->start_time?->toDateString(),
+                ($row['start_time'] ?: $existing?->start_time?->format('H:i')) ?: '09:00',
+                $row['end_date'] ?: ($row['start_date'] ? null : $existing?->end_time?->toDateString()),
+                ($row['end_time'] ?: $existing?->end_time?->format('H:i')) ?: '17:00',
+                $vendor?->name ?? 'Vendor'
+            );
+
+            $starts[] = $start;
+            $ends[] = $end;
+
+            $isExtraSlot = $occurrence > 0;
+
+            Schedule::create([
+                'event_id' => $event->id,
+                'vendor_id' => $vendorId,
+                'price' => $existing ? $existing->price : ($isExtraSlot ? 0 : $vendor?->price),
+                'agreed_fee' => $existing ? $existing->agreed_fee : ($isExtraSlot ? 0 : null),
+                'paid_amount' => $existing?->paid_amount ?? 0,
+                'payment_status' => $existing?->payment_status ?? 'unpaid',
+                'paid_at' => $existing?->paid_at,
+                'payment_notes' => $existing?->payment_notes,
+                'payout_proof_path' => $existing?->payout_proof_path,
+                'member_id' => $row['member_given'] ? $row['member_id'] : $existing?->member_id,
+                'activity' => $existing?->activity ?: ($vendor?->name ?? 'Vendor'),
+                'location' => $existing?->location ?? $event->booking?->venue_name,
+                'start_time' => $start->format('Y-m-d H:i:s'),
+                'end_time' => $end->format('Y-m-d H:i:s'),
+                'notes' => $existing?->notes,
+                'status' => $row['status'] ?? ($existing?->status ?? 'pending'),
+            ]);
+        }
+
+        if (! empty($starts)) {
+            $event->start_time = collect($starts)->min()->format('H:i:s');
+            $event->end_time = collect($ends)->max()->format('H:i:s');
+        } elseif ($event->wasRecentlyCreated === false) {
+            $event->start_time = null;
+            $event->end_time = null;
+        }
+
+        $event->save();
+
+        // Sinkronkan tanggal pada event publik yang tertaut (jika ada).
+        if ($event->publicEvent) {
+            $event->publicEvent->update([
+                'starts_on' => $event->event_date,
+                'ends_on' => $event->end_date,
+            ]);
+        }
+    }
+
     public function show($id)
     {
         $event = Event::with([
@@ -453,7 +403,7 @@ class BookingController extends Controller
     public function getEvents($bookingId)
     {
         $events = Event::where('booking_id', $bookingId)
-            ->select('id', 'name', 'event_date', 'start_time', 'end_time')
+            ->select('id', 'name', 'event_date', 'end_date', 'start_time', 'end_time')
             ->orderBy('event_date')
             ->get();
 
@@ -526,7 +476,7 @@ class BookingController extends Controller
                     'payment_status' => 'pending',
                 ]);
 
-                $dateText = $event->event_date ? ' (' . $event->event_date->format('d M Y') . ')' : '';
+                $dateText = $event->event_date ? ' (' . $event->date_label . ')' : '';
                 app(NotificationService::class)->notifyMember(
                     $member,
                     'booking',

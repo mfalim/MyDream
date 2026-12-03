@@ -41,7 +41,7 @@
                 <div class="rd-hero-bottom">
                     <span><i class="bi bi-geo-alt-fill"></i> {{ $venue }}</span>
                     <h2>{{ $event->name }}</h2>
-                    <p class="rd-hero-subtitle">{{ $dateLabel }}</p>
+                    <p class="rd-hero-subtitle">{{ $event->date_label }}@if($event->is_multi_day) ({{ $event->duration_days }} Hari)@endif</p>
                 </div>
             </div>
 
@@ -82,7 +82,7 @@
                         <div class="wo-section-head"><div><span class="wo-eyebrow">Kolaborasi Acara</span><h2>Vendor Terpasang</h2></div><span class="wo-badge wo-badge-green">{{ $vendors->count() }} Vendor</span></div>
                         <div class="rd-vendor-list">
                             @forelse ($vendors as $schedule)
-                                <div class="rd-vendor-item"><div class="rd-vendor-top"><strong>{{ $schedule->vendor->name }}</strong><span class="wo-badge {{ $schedule->status === 'approved' ? 'wo-badge-green' : 'wo-badge-gold' }}">{{ \App\Support\Label::status($schedule->status ?? 'pending') }}</span></div><span class="rd-vendor-desc"><i class="bi bi-shop"></i> {{ $schedule->activity }}@if($schedule->vendor->category) • {{ $schedule->vendor->category->name }}@endif</span><div class="rd-vendor-footer"><span>{{ $schedule->start_time ? \Illuminate\Support\Carbon::parse($schedule->start_time)->format('H:i') : '--:--' }}–{{ $schedule->end_time ? \Illuminate\Support\Carbon::parse($schedule->end_time)->format('H:i') : '--:--' }}</span><span>{{ $schedule->location ?? 'Lokasi acara' }}</span></div></div>
+                                <div class="rd-vendor-item"><div class="rd-vendor-top"><strong>{{ $schedule->vendor->name }}</strong><span class="wo-badge {{ $schedule->status === 'approved' ? 'wo-badge-green' : 'wo-badge-gold' }}">{{ \App\Support\Label::status($schedule->status ?? 'pending') }}</span></div><span class="rd-vendor-desc"><i class="bi bi-shop"></i> {{ $schedule->activity }}@if($schedule->vendor->category) • {{ $schedule->vendor->category->name }}@endif</span><div class="rd-vendor-footer"><span>@if($event->is_multi_day)Hari {{ $schedule->day_number }} · @endif{{ $schedule->time_range_label }}</span><span>{{ $schedule->location ?? 'Lokasi acara' }}</span></div></div>
                             @empty
                                 <p class="rd-empty-note">Belum ada vendor yang terpasang.</p>
                             @endforelse

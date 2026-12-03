@@ -398,36 +398,60 @@
                 html += events.map(ev => {
                     const isOrg = ev.type === 'organizer_event';
                     const borderClass = isOrg ? 'org-border' : 'client-border';
-                    const iconClass = isOrg ? 'bi-briefcase-fill text-warning' : 'bi-heart-fill text-danger';
-                    const typeLabel = isOrg ? 'Internal WO' : 'Pernikahan Klien';
                     const title = isOrg ? ev.title : (ev.couple_name || ev.title);
+
+                    const scheduleListHtml = (!isOrg && ev.vendors && ev.vendors.length > 0)
+                        ? `
+                            <div class="mt-2 mb-3 d-flex flex-column gap-2">
+                                ${ev.vendors.map(v => {
+                                    const dotColor = v.status === 'approved' ? '#15803d' : (v.status === 'rejected' ? '#dc2626' : '#d97706');
+                                    const statusText = v.status === 'approved' ? 'Siap' : (v.status === 'rejected' ? 'Tolak' : 'Pending');
+                                    return `
+                                        <div class="d-flex align-items-center gap-2 p-2 rounded-2" style="background: #FCF8F4; border: 1px solid #EFE4DC;">
+                                            <span class="badge text-nowrap" style="background: #F4E4E6; color: #7A1F2B; font-size: 11px; font-weight: 700; min-width: 92px; text-align: center;">
+                                                ${(v.time_range || '-').replace(' WIB', '')}
+                                            </span>
+                                            <div class="flex-grow-1 min-w-0">
+                                                <div class="fw-semibold text-truncate" style="font-size: 12.5px; color: #2b1d19;">${v.name}</div>
+                                                <div class="text-muted text-truncate" style="font-size: 11px;">${v.category || 'Vendor'}</div>
+                                            </div>
+                                            <span style="font-size: 10.5px; font-weight: 700; color: ${dotColor}; white-space: nowrap;">
+                                                ● ${statusText}
+                                            </span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `
+                        : (!isOrg
+                            ? `<div class="mt-2 mb-3 p-2 rounded-2 text-muted text-center" style="background: #f8f9fa; font-size: 12px;">Belum ada jadwal vendor pada tanggal ini.</div>`
+                            : `<div class="mt-2 mb-3 small text-muted" style="font-size: 12.5px;">
+                                    <div><i class="bi bi-clock me-1 text-secondary"></i> <strong>${ev.schedule}</strong></div>
+                                    <div><i class="bi bi-geo-alt me-1 text-secondary"></i> ${ev.venue || 'Internal Office'}</div>
+                               </div>`);
 
                     return `
                         <div class="cal-event-item ${borderClass}">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <div>
-                                    <div class="small text-muted d-flex align-items-center gap-1" style="font-size: 11px; font-weight: 600;">
-                                        <i class="bi ${iconClass}"></i>
-                                        <span>${typeLabel}</span>
-                                        <span>·</span>
-                                        <span>${ev.schedule}</span>
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="min-w-0">
+                                    <strong class="d-block text-truncate" style="color: #173f39; font-size: 14.5px;">
+                                        ${title}
+                                    </strong>
+                                    <div class="d-flex align-items-center flex-wrap gap-1 mt-1" style="font-size: 11.5px; color: #6c757d;">
+                                        ${ev.day_label ? `<span class="badge" style="background: #7A1F2B; color: #fff; font-size: 10px;">${ev.day_label}</span>` : ''}
+                                        ${!isOrg ? `<span><i class="bi bi-clock me-1"></i>${ev.schedule}</span>` : `<span class="badge bg-warning-subtle text-dark" style="font-size: 10px;">Internal WO</span>`}
                                     </div>
-                                    <strong class="d-block mt-1" style="color: #173f39; font-size: 14.5px;">${title}</strong>
                                 </div>
-                                <span class="badge ${isOrg ? 'badge-status-scheduled' : 'badge-status-completed'}" style="font-size: 10px;">
+                                <span class="badge ${isOrg ? 'badge-status-scheduled' : 'badge-status-completed'}" style="font-size: 10px; flex-shrink: 0;">
                                     ${ev.status}
                                 </span>
                             </div>
 
-                            <div class="small text-muted mb-3" style="font-size: 12.5px;">
-                                <div class="mb-1"><i class="bi bi-geo-alt me-1 text-secondary"></i> ${ev.venue || 'Venue belum ditentukan'}</div>
-                                ${!isOrg && ev.package ? `<div><i class="bi bi-box-seam me-1 text-secondary"></i> Paket: <strong>${ev.package}</strong> (${ev.vendor_count} vendor)</div>` : ''}
-                                ${isOrg && ev.priority ? `<div><i class="bi bi-flag-fill me-1 text-secondary"></i> Prioritas: <strong>${ev.priority}</strong></div>` : ''}
-                            </div>
+                            ${scheduleListHtml}
 
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm btn-light border flex-grow-1" onclick="openEventDetailModal(${ev.id}, '${ev.type}')" style="font-size: 12px; font-weight: 600;">
-                                    <i class="bi bi-eye me-1"></i> Detail Cepat
+                                    <i class="bi bi-eye me-1"></i> Detail Lengkap
                                 </button>
                                 <a href="${ev.url}" class="btn btn-sm btn-emerald px-3" style="font-size: 12px;">
                                     Buka Acara <i class="bi bi-arrow-right ms-1"></i>

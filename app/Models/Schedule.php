@@ -26,18 +26,87 @@ class Schedule extends Model
     ];
 
     protected $casts = [
-        'start_time' => 'datetime',
-        'end_time' => 'datetime',
+        'start_time' => 'datetime:Y-m-d H:i:s',
+        'end_time' => 'datetime:Y-m-d H:i:s',
         'agreed_fee' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'paid_at' => 'datetime',
     ];
+
+    protected $appends = [
+        'schedule_date',
+        'day_number',
+        'is_overnight',
+        'time_range_label',
+    ];
+
+    public function getScheduleDateAttribute(): ?string
+    {
+        return $this->start_time?->toDateString();
+    }
+
+    public function getDayNumberAttribute(): int
+    {
+        // Nilai yang dihitung dari Event (lihat Event::syncScheduleDayNumbers) diutamakan.
+        if (isset($this->attributes['day_number'])) {
+            return (int) $this->attributes['day_number'];
+        }
+
+        $eventDate = $this->relationLoaded('event') ? $this->event?->event_date : null;
+
+        if (! $eventDate || ! $this->start_time) {
+            return 1;
+        }
+
+        return max(1, $eventDate->copy()->startOfDay()->diffInDays($this->start_time->copy()->startOfDay(), false) + 1);
+    }
+
+    public function getIsOvernightAttribute(): bool
+    {
+        return $this->start_time && $this->end_time && ! $this->start_time->isSameDay($this->end_time);
+    }
+
+    public function getTimeRangeLabelAttribute(): string
+    {
+        if (! $this->start_time) {
+            return '-';
+        }
+
+        if ($this->end_time && $this->is_overnight) {
+            $startLabel = $this->start_time->locale('id')->translatedFormat('d M H:i');
+            $endLabel = $this->end_time->locale('id')->translatedFormat('d M H:i');
+
+            return "{$startLabel} - {$endLabel} WIB";
+        }
+
+        $label = $this->start_time->format('H:i');
+        if ($this->end_time) {
+            return $label . ' - ' . $this->end_time->format('H:i') . ' WIB';
+        }
+
+        return $label . ' WIB';
+    }
 
     protected static function booted(): void
     {
         static::creating(function (self $schedule) {
             if (! $schedule->vendor_id) {
                 return;
+            }
+
+            // Slot tambahan vendor yang sama di event yang sama tidak menggandakan nilai kontrak.
+            if ($schedule->event_id && $schedule->price === null && $schedule->agreed_fee === null) {
+                $hasPaidSlot = static::where('event_id', $schedule->event_id)
+                    ->where('vendor_id', $schedule->vendor_id)
+                    ->where('price', '>', 0)
+                    ->exists();
+
+                if ($hasPaidSlot) {
+                    $schedule->price = 0;
+                    $schedule->agreed_fee = 0;
+
+                    return;
+                }
             }
 
             if ($schedule->price === null) {

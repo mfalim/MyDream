@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\Admin\Concerns\ProvidesCrudResponses;
 use App\Http\Controllers\Controller;
 use App\Models\Member;
+use App\Models\MemberCategory;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MemberController extends Controller
 {
@@ -13,17 +15,19 @@ class MemberController extends Controller
 
     public function index(Request $request)
     {
-        return $this->paginated($request, Member::class, orderByKey: true);
+        return $this->paginated($request, Member::class, ['user']);
     }
 
     public function store(Request $request)
     {
-        return response()->json(['data' => Member::create($this->validated($request))], 201);
+        $data = $this->validated($request);
+
+        return response()->json(['data' => Member::create($data)->load('user')], 201);
     }
 
     public function show(int $id)
     {
-        return response()->json(['data' => $this->findRecord(Member::class, $id)]);
+        return response()->json(['data' => $this->findRecord(Member::class, $id, ['user'])]);
     }
 
     public function update(Request $request, int $id)
@@ -31,7 +35,7 @@ class MemberController extends Controller
         $member = Member::findOrFail($id);
         $member->update($this->validated($request, true));
 
-        return response()->json(['data' => $member->refresh()]);
+        return response()->json(['data' => $member->refresh()->load('user')]);
     }
 
     public function destroy(int $id)
@@ -47,9 +51,21 @@ class MemberController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'domicile' => ['nullable', 'string'],
-            'division' => [$partial ? 'sometimes' : 'required', 'string', 'max:100'],
-            'position' => [$partial ? 'sometimes' : 'required', 'string', 'max:100'],
-            'specialization' => ['nullable', 'string', 'max:100'],
+            'division_id' => [
+                $partial ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('member_categories', 'id')->where('type', MemberCategory::TYPE_DIVISION),
+            ],
+            'position_id' => [
+                $partial ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('member_categories', 'id')->where('type', MemberCategory::TYPE_POSITION),
+            ],
+            'specialization_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('member_categories', 'id')->where('type', MemberCategory::TYPE_SPECIALIZATION),
+            ],
             'certification' => ['nullable', 'string'],
             'ht_code' => ['nullable', 'string', 'max:50'],
             'daily_fee' => ['nullable', 'numeric', 'min:0'],

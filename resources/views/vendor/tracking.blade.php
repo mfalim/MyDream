@@ -84,9 +84,14 @@
                             </td>
 
                             <td style="padding:12px;">
-                                {{ $schedule->start_time ?? '-' }}
-                                -
-                                {{ $schedule->end_time ?? '-' }}
+                                @if($schedule->start_time)
+                                    {{ \Carbon\Carbon::parse($schedule->start_time)->locale('id')->translatedFormat('d M Y, H:i') }}
+                                    @if($schedule->end_time)
+                                        – {{ \Carbon\Carbon::parse($schedule->end_time)->format('H:i') }} WIB
+                                    @endif
+                                @else
+                                    -
+                                @endif
                             </td>
 
                             <td style="padding:12px;">

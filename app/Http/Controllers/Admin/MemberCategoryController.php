@@ -4,27 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Member;
-use App\Models\MemberDivision;
-use App\Models\MemberPosition;
-use App\Models\MemberSpecialization;
+use App\Models\MemberCategory;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class MemberCategoryController extends Controller
 {
-    private const CATEGORY_TYPES = [
-        'division' => MemberDivision::class,
-        'position' => MemberPosition::class,
-        'specialization' => MemberSpecialization::class,
-    ];
-
-    private const TYPE_LABELS = [
-        'division' => 'Division',
-        'position' => 'Position',
-        'specialization' => 'Specialization',
-    ];
-
     private function ensureAdminAccess(): void
     {
         if (! auth()->check() || auth()->user()->role !== 'admin') {
@@ -36,47 +22,30 @@ class MemberCategoryController extends Controller
     {
         $normalized = strtolower(trim((string) $type));
 
-        return $normalized === '' ? 'all' : $normalized;
-    }
-
-    private function getModelForType(string $type): string
-    {
-        $type = $this->normalizedType($type);
-
-        if ($type === 'all' || ! array_key_exists($type, self::CATEGORY_TYPES)) {
-            throw ValidationException::withMessages([
-                'type' => ['Jenis kategori tidak valid.'],
-            ]);
-        }
-
-        return self::CATEGORY_TYPES[$type];
+        return in_array($normalized, MemberCategory::TYPES, true) ? $normalized : 'all';
     }
 
     private function getLabelForType(string $type): string
     {
-        return self::TYPE_LABELS[$type] ?? 'Kategori';
+        return MemberCategory::TYPE_LABELS[$type] ?? 'Kategori';
     }
 
     private function hasDuplicateName(string $type, string $name, ?int $ignoreId = null): bool
     {
-        $model = $this->getModelForType($type);
-        $query = $model::query()->whereRaw('LOWER(name) = ?', [strtolower(trim($name))]);
-
-        if ($ignoreId !== null) {
-            $query->whereKeyNot($ignoreId);
-        }
-
-        return $query->exists();
+        return MemberCategory::query()
+            ->where('type', $type)
+            ->whereRaw('LOWER(name) = ?', [strtolower(trim($name))])
+            ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists();
     }
 
-    private function isCategoryInUse(string $type, string $name): bool
+    private function isCategoryInUse(MemberCategory $category): bool
     {
-        return match ($type) {
-            'division' => Member::query()->where('division', $name)->exists(),
-            'position' => Member::query()->where('position', $name)->exists(),
-            'specialization' => Member::query()->where('specialization', $name)->exists(),
-            default => false,
-        };
+        return Member::query()
+            ->where('division_id', $category->id)
+            ->orWhere('position_id', $category->id)
+            ->orWhere('specialization_id', $category->id)
+            ->exists();
     }
 
     public function index(Request $request)
@@ -86,55 +55,28 @@ class MemberCategoryController extends Controller
         $search = trim((string) $request->input('q', ''));
         $typeFilter = $this->normalizedType($request->input('type'));
 
-        $items = collect();
+        $items = MemberCategory::query()
+            ->when($typeFilter !== 'all', fn ($q) => $q->where('type', $typeFilter))
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orderBy('type')
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
 
-        foreach (self::CATEGORY_TYPES as $type => $modelClass) {
-            if ($typeFilter !== 'all' && $typeFilter !== $type) {
-                continue;
-            }
-
-            $query = $modelClass::query();
-
-            if ($search !== '') {
-                $query->where('name', 'like', "%{$search}%");
-            }
-
-            $query->orderBy('name')->get()->each(function ($record) use ($items, $type) {
-                $items->push([
-                    'id' => $record->id,
-                    'name' => $record->name,
-                    'type' => $type,
-                    'label' => self::TYPE_LABELS[$type] ?? 'Kategori',
-                ]);
-            });
-        }
-
-        $items = $items->sortBy([
-            ['type', 'asc'],
-            ['name', 'asc'],
-        ])->values();
-
-        $page = max((int) $request->input('page', 1), 1);
-        $perPage = 10;
-        $paginated = new LengthAwarePaginator(
-            $items->slice(($page - 1) * $perPage, $perPage)->values(),
-            $items->count(),
-            $perPage,
-            $page,
-            [
-                'path' => $request->url(),
-                'query' => $request->query(),
-            ]
-        );
+        // Hitung ringkasan per grup dalam 1 query SQL menggunakan GROUP BY
+        $countsByType = MemberCategory::query()
+            ->selectRaw('type, COUNT(*) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
 
         return view('admin.member-categories.index', [
-            'items' => $paginated,
+            'items' => $items,
             'search' => $search,
             'typeFilter' => $typeFilter,
-            'typeOptions' => self::TYPE_LABELS,
-            'divisionCount' => MemberDivision::count(),
-            'positionCount' => MemberPosition::count(),
-            'specializationCount' => MemberSpecialization::count(),
+            'typeOptions' => MemberCategory::TYPE_LABELS,
+            'divisionCount' => (int) ($countsByType[MemberCategory::TYPE_DIVISION] ?? 0),
+            'positionCount' => (int) ($countsByType[MemberCategory::TYPE_POSITION] ?? 0),
+            'specializationCount' => (int) ($countsByType[MemberCategory::TYPE_SPECIALIZATION] ?? 0),
         ]);
     }
 
@@ -143,8 +85,8 @@ class MemberCategoryController extends Controller
         $this->ensureAdminAccess();
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'type' => 'required|string|in:' . implode(',', array_keys(self::CATEGORY_TYPES)),
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'string', Rule::in(MemberCategory::TYPES)],
         ], [
             'name.required' => 'Nama kategori wajib diisi.',
             'name.string' => 'Nama kategori harus berupa teks.',
@@ -154,7 +96,7 @@ class MemberCategoryController extends Controller
         ]);
 
         $type = $validated['type'];
-        $name = trim((string) $validated['name']);
+        $name = trim($validated['name']);
 
         if ($name === '') {
             throw ValidationException::withMessages([
@@ -168,25 +110,24 @@ class MemberCategoryController extends Controller
             ]);
         }
 
-        $model = $this->getModelForType($type);
-        $model::create(['name' => $name]);
+        MemberCategory::create([
+            'type' => $type,
+            'name' => $name,
+        ]);
 
         return redirect()
             ->route('admin.member-categories.index', ['type' => $type])
             ->with('success', 'Kategori ' . strtolower($this->getLabelForType($type)) . ' berhasil ditambahkan.');
     }
 
-    public function update(Request $request, $memberCategory)
+    public function update(Request $request, MemberCategory $memberCategory)
     {
         $this->ensureAdminAccess();
 
         $validated = $request->validate([
-            'id' => 'required|integer',
-            'name' => 'required|string|max:100',
-            'type' => 'required|string|in:' . implode(',', array_keys(self::CATEGORY_TYPES)),
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'string', Rule::in(MemberCategory::TYPES)],
         ], [
-            'id.required' => 'Data kategori tidak ditemukan.',
-            'id.integer' => 'Data kategori tidak valid.',
             'name.required' => 'Nama kategori wajib diisi.',
             'name.string' => 'Nama kategori harus berupa teks.',
             'name.max' => 'Nama kategori maksimal 100 karakter.',
@@ -195,7 +136,7 @@ class MemberCategoryController extends Controller
         ]);
 
         $type = $validated['type'];
-        $name = trim((string) $validated['name']);
+        $name = trim($validated['name']);
 
         if ($name === '') {
             throw ValidationException::withMessages([
@@ -203,59 +144,44 @@ class MemberCategoryController extends Controller
             ]);
         }
 
-        $model = $this->getModelForType($type);
-        $record = $model::find($validated['id']);
-
-        if (! $record) {
+        if ($type !== $memberCategory->type && $this->isCategoryInUse($memberCategory)) {
             throw ValidationException::withMessages([
-                'name' => ['Kategori yang dipilih tidak ditemukan.'],
+                'type' => ['Jenis kategori tidak dapat diubah karena sedang digunakan oleh data member.'],
             ]);
         }
 
-        if ($this->hasDuplicateName($type, $name, (int) $record->id)) {
+        if ($this->hasDuplicateName($type, $name, $memberCategory->id)) {
             throw ValidationException::withMessages([
                 'name' => ['Nama kategori sudah ada untuk jenis ' . $this->getLabelForType($type) . '.'],
             ]);
         }
 
-        $record->update(['name' => $name]);
+        $memberCategory->update([
+            'type' => $type,
+            'name' => $name,
+        ]);
 
         return redirect()
             ->route('admin.member-categories.index', ['type' => $type])
             ->with('success', 'Kategori ' . strtolower($this->getLabelForType($type)) . ' berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, $memberCategory)
+    public function destroy(MemberCategory $memberCategory)
     {
         $this->ensureAdminAccess();
 
-        $type = $this->normalizedType($request->input('type'));
-
-        if ($type === 'all' || ! array_key_exists($type, self::CATEGORY_TYPES)) {
+        if ($this->isCategoryInUse($memberCategory)) {
             return back()->withErrors([
-                'type' => ['Jenis kategori tidak valid.'],
+                'category' => ['Kategori ' . $memberCategory->name . ' masih digunakan oleh data member. Ubah relasi member terlebih dahulu agar penghapusan aman.'],
             ]);
         }
 
-        $model = $this->getModelForType($type);
-        $record = $model::find($memberCategory);
-
-        if (! $record) {
-            return back()->withErrors([
-                'category' => ['Kategori tidak ditemukan.'],
-            ]);
-        }
-
-        if ($this->isCategoryInUse($type, $record->name)) {
-            return back()->withErrors([
-                'category' => ['Kategori ' . $record->name . ' masih digunakan oleh data member. Hapus atau ubah relasinya terlebih dahulu agar penghapusan aman.'],
-            ]);
-        }
-
-        $record->delete();
+        $type = $memberCategory->type;
+        $label = strtolower($this->getLabelForType($type));
+        $memberCategory->delete();
 
         return redirect()
             ->route('admin.member-categories.index', ['type' => $type])
-            ->with('success', 'Kategori ' . strtolower($this->getLabelForType($type)) . ' berhasil dihapus.');
+            ->with('success', 'Kategori ' . $label . ' berhasil dihapus.');
     }
 }

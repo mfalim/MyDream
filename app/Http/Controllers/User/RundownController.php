@@ -33,46 +33,40 @@ class RundownController extends Controller
         $endDate = Carbon::create($year, $month, $daysInMonth)->endOfMonth();
         $eligibleBookingIds = $this->eligibleBookingIds($client);
 
-        $events = Event::with(['booking.client', 'schedules.vendor', 'eventMembers.member'])
+        $monthEventModels = Event::with(['booking.client', 'schedules.vendor', 'eventMembers.member'])
             ->whereHas('booking', function ($query) use ($client, $eligibleBookingIds) {
                 $query
                     ->where('client_id', $client->id)
                     ->where('status', 'approved')
                     ->whereIn('id', $eligibleBookingIds);
             })
-            ->whereBetween('event_date', [$startDate, $endDate])
+            ->overlappingRange($startDate, $endDate)
             ->orderBy('event_date')
             ->orderBy('start_time')
-            ->get()
-            ->groupBy(function ($event) {
-                return Carbon::parse($event->event_date)->format('Y-m-d');
-            });
+            ->get();
 
         $eventsByDay = [];
 
-        foreach ($events as $date => $dayEvents) {
-            $day = (int) Carbon::parse($date)->format('d');
+        foreach ($monthEventModels as $event) {
+            $type = 'full';
+            if ($event->guest_count < 100) {
+                $type = 'intimate';
+            } elseif (
+                stripos($event->name, 'gladi') !== false ||
+                stripos($event->notes ?? '', 'gladi') !== false
+            ) {
+                $type = 'rehearsal';
+            }
 
-            $eventsByDay[$day] = $dayEvents
-                ->map(function ($event) {
-                    $type = 'full';
-
-                    if ($event->guest_count < 100) {
-                        $type = 'intimate';
-                    } elseif (
-                        stripos($event->name, 'gladi') !== false ||
-                        stripos($event->notes ?? '', 'gladi') !== false
-                    ) {
-                        $type = 'rehearsal';
-                    }
-
-                    return [
-                        'type' => $type,
-                        'label' => $event->name,
-                        'event_id' => $event->id,
-                    ];
-                })
-                ->toArray();
+            foreach ($event->datesWithin($startDate, $endDate) as $cursor) {
+                $day = (int) $cursor->format('d');
+                $dayNum = $event->event_date->copy()->startOfDay()->diffInDays($cursor) + 1;
+                $eventsByDay[$day][] = [
+                    'type' => $type,
+                    'label' => $event->name . ($event->is_multi_day ? " (Hari {$dayNum})" : ''),
+                    'event_id' => $event->id,
+                ];
+            }
         }
 
         $cells = [];
@@ -123,10 +117,10 @@ class RundownController extends Controller
                     ->where('status', 'approved')
                     ->whereIn('id', $eligibleBookingIds);
             })
-            ->whereDate('event_date', $selectedDate)
+            ->overlappingDate($selectedDate)
             ->get();
 
-        $monthEvents = $events->flatten(1)
+        $monthEvents = $monthEventModels
             ->map(function ($event) {
                 $eventDate = Carbon::parse($event->event_date);
                 $startTime = $event->start_time
@@ -139,7 +133,9 @@ class RundownController extends Controller
 
                 return [
                     'date' => $eventDate->format('Y-m-d'),
-                    'date_label' => $eventDate->isoFormat('D MMM'),
+                    'date_label' => $event->is_multi_day
+                        ? $eventDate->isoFormat('D') . '–' . Carbon::parse($event->end_date)->isoFormat('D MMM')
+                        : $eventDate->isoFormat('D MMM'),
                     'session' => $event->start_time && Carbon::parse($event->start_time)->hour < 16 ? 'Siang' : 'Malam',
                     'time' => $startTime . ' - ' . $endTime,
                     'couple' => ($event->booking->client->groom_name ?? '-') . ' & ' . ($event->booking->client->bride_name ?? '-'),
@@ -230,7 +226,7 @@ class RundownController extends Controller
             'eventMembers.member',
             'package',
         ])
-            ->whereDate('event_date', $date)
+            ->overlappingDate($date)
             ->whereHas('booking', fn ($query) => $query
                 ->where('client_id', $client->id)
                 ->where('status', 'approved')
@@ -368,6 +364,7 @@ class RundownController extends Controller
             'name' => 'required|string|max:255',
             'event_type' => 'required|string|max:100',
             'event_date' => 'required|date',
+            'end_date' => 'nullable|date|after_or_equal:event_date',
             'guest_count' => 'required|integer|min:1|max:10000',
             'package_id' => 'required|exists:packages,id',
             'notes' => 'nullable|string',
@@ -440,6 +437,7 @@ class RundownController extends Controller
                 'name' => $validated['name'],
                 'event_type' => $validated['event_type'],
                 'event_date' => $validated['event_date'],
+                'end_date' => $validated['end_date'] ?? $validated['event_date'],
                 'guest_count' => $validated['guest_count'],
                 'package_id' => $validated['package_id'],
                 'notes' => $validated['notes'] ?? null,
@@ -476,9 +474,11 @@ class RundownController extends Controller
             $schedules = $event->schedules;
 
             if ($schedules->isNotEmpty()) {
+                $minStart = $schedules->min('start_time');
+                $maxEnd = $schedules->max('end_time');
                 $event->update([
-                    'start_time' => $schedules->min('start_time'),
-                    'end_time' => $schedules->max('end_time'),
+                    'start_time' => $minStart ? Carbon::parse($minStart)->format('H:i:s') : null,
+                    'end_time' => $maxEnd ? Carbon::parse($maxEnd)->format('H:i:s') : null,
                 ]);
             }
 

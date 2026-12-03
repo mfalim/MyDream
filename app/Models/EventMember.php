@@ -28,6 +28,10 @@ class EventMember extends Model
         'paid_at' => 'datetime',
     ];
 
+    protected $appends = [
+        'is_coordinator',
+    ];
+
     public function getPayoutProofUrlAttribute(): ?string
     {
         return $this->payout_proof_path ? asset('storage/' . ltrim($this->payout_proof_path, '/')) : null;
@@ -50,15 +54,42 @@ class EventMember extends Model
         return $this->belongsTo(Member::class);
     }
 
+    /**
+     * Hanya Lead Coordinator (Koordinator Utama) yang memiliki wewenang
+     * tertinggi di tim event (mengatur PIC rundown & menginput absensi kru).
+     * Posisi "Coordinator" biasa berada di bawah Lead Coordinator.
+     */
     public function isCoordinator(): bool
     {
         $role = strtolower(trim((string) $this->role));
 
         return in_array($role, [
             'lead coordinator',
-            'coordinator',
             'koordinator utama',
         ], true);
+    }
+
+    public function getIsCoordinatorAttribute(): bool
+    {
+        return $this->isCoordinator();
+    }
+
+    /**
+     * Urutan hierarki jabatan dalam event (angka lebih kecil = lebih tinggi).
+     */
+    public function roleRank(): int
+    {
+        $role = strtolower(trim((string) $this->role));
+
+        if (in_array($role, ['lead coordinator', 'koordinator utama'], true)) {
+            return 1;
+        }
+
+        if (in_array($role, ['coordinator', 'koordinator'], true)) {
+            return 2;
+        }
+
+        return 3;
     }
 
     public function calculateTotalFee(): float

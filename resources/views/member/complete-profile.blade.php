@@ -44,21 +44,21 @@
                         <div class="info-meta">
                             <div class="mb-3">
                                 <label class="form-label">Posisi / Jabatan</label>
-                                <input type="text" class="form-control" value="{{ $position }}" disabled>
+                                <input type="text" class="form-control" value="{{ $position ?: '-' }}" disabled>
                                 <small class="form-text">Ditentukan oleh admin</small>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label">Divisi</label>
-                                <input type="text" class="form-control" value="{{ ucwords(str_replace('-', ' ', $division)) }}" disabled>
+                                <input type="text" class="form-control" value="{{ $division ?: '-' }}" disabled>
                                 <small class="form-text">Ditentukan oleh admin</small>
                             </div>
 
-                        <div class="mb-3">
-                            <label for="specialization" class="form-label">Spesialisasi</label>
-                            <input type="text" class="form-control" value="{{ ucwords(str_replace('-', ' ', $specialization)) }}" disabled>
-                            <small class="form-text">Ditentukan oleh admin</small>
-                        </div>
+                            <div class="mb-3">
+                                <label for="specialization" class="form-label">Spesialisasi</label>
+                                <input type="text" class="form-control" value="{{ $specialization ?: '-' }}" disabled>
+                                <small class="form-text">Ditentukan oleh admin</small>
+                            </div>
                         </div>
 
                         <div class="info-meta">

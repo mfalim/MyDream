@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class Member extends Model
 {
@@ -17,9 +17,9 @@ class Member extends Model
         'phone',
         'email',
         'domicile',
-        'division',
-        'position',
-        'specialization',
+        'division_id',
+        'position_id',
+        'specialization_id',
         'certification',
         'ht_code',
         'emergency_name',
@@ -31,16 +31,28 @@ class Member extends Model
         'status',
     ];
 
-    public function getFormattedBankAccountAttribute(): ?string
-    {
-        if (! $this->bank_name && ! $this->bank_account_number) {
-            return null;
-        }
+    protected $with = [
+        'divisionCategory',
+        'positionCategory',
+        'specializationCategory',
+    ];
 
-        return trim(($this->bank_name ?: 'Bank') . ' ' . ($this->bank_account_number ?: '-') . ($this->bank_account_holder ? ' a.n. ' . $this->bank_account_holder : ''));
-    }
+    protected $appends = [
+        'division',
+        'position',
+        'specialization',
+    ];
+
+    protected $hidden = [
+        'divisionCategory',
+        'positionCategory',
+        'specializationCategory',
+    ];
 
     protected $casts = [
+        'division_id' => 'integer',
+        'position_id' => 'integer',
+        'specialization_id' => 'integer',
         'daily_fee' => 'decimal:2',
     ];
 
@@ -82,9 +94,48 @@ class Member extends Model
         return $candidate;
     }
 
+    public function getDivisionAttribute(): ?string
+    {
+        return $this->divisionCategory?->name;
+    }
+
+    public function getPositionAttribute(): ?string
+    {
+        return $this->positionCategory?->name;
+    }
+
+    public function getSpecializationAttribute(): ?string
+    {
+        return $this->specializationCategory?->name;
+    }
+
+    public function getFormattedBankAccountAttribute(): ?string
+    {
+        if (! $this->bank_name && ! $this->bank_account_number) {
+            return null;
+        }
+
+        return trim(($this->bank_name ?: 'Bank') . ' ' . ($this->bank_account_number ?: '-') . ($this->bank_account_holder ? ' a.n. ' . $this->bank_account_holder : ''));
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function divisionCategory()
+    {
+        return $this->belongsTo(MemberCategory::class, 'division_id');
+    }
+
+    public function positionCategory()
+    {
+        return $this->belongsTo(MemberCategory::class, 'position_id');
+    }
+
+    public function specializationCategory()
+    {
+        return $this->belongsTo(MemberCategory::class, 'specialization_id');
     }
 
     public function events()

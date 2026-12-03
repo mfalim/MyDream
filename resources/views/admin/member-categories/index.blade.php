@@ -128,14 +128,14 @@
                         <tr>
                             <td class="text-muted small">{{ $loop->iteration + ($items->firstItem() - 1) }}</td>
                             <td>
-                                <strong class="category-name-title d-block">{{ $item['name'] }}</strong>
+                                <strong class="category-name-title d-block">{{ $item->name }}</strong>
                             </td>
                             <td>
-                                @if ($item['type'] === 'division')
+                                @if ($item->type === 'division')
                                     <span class="category-badge-division">
                                         <i class="bi bi-diagram-3"></i> Division
                                     </span>
-                                @elseif ($item['type'] === 'position')
+                                @elseif ($item->type === 'position')
                                     <span class="category-badge-position">
                                         <i class="bi bi-person-badge"></i> Position
                                     </span>
@@ -153,17 +153,16 @@
                                         data-bs-toggle="modal"
                                         data-bs-target="#memberCategoryModal"
                                         data-mode="edit"
-                                        data-id="{{ $item['id'] }}"
-                                        data-name="{{ $item['name'] }}"
-                                        data-type="{{ $item['type'] }}"
+                                        data-id="{{ $item->id }}"
+                                        data-name="{{ $item->name }}"
+                                        data-type="{{ $item->type }}"
                                         title="Edit Kategori">
                                         <i class="bi bi-pencil"></i>
                                     </button>
 
-                                    <form action="{{ route('admin.member-categories.destroy', ['member_category' => $item['id'], 'type' => $item['type']]) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori {{ $item['name'] }}?')">
+                                    <form action="{{ route('admin.member-categories.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori {{ $item->name }}?')">
                                         @csrf
                                         @method('DELETE')
-                                        <input type="hidden" name="type" value="{{ $item['type'] }}">
                                         <button type="submit" class="btn-category-action delete" title="Hapus Kategori">
                                             <i class="bi bi-trash"></i>
                                         </button>

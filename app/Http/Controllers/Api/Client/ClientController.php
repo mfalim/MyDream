@@ -22,14 +22,23 @@ class ClientController extends Controller
             ? $client->bookings()->with(['events.schedules', 'payments'])->latest()->limit(5)->get()
             : collect();
 
+        $upcomingEvents = $client
+            ? Event::with('schedules.vendor')
+                ->whereHas('booking', fn ($query) => $query->where('client_id', $client->id))
+                ->whereDate('end_date', '>=', today())
+                ->orderBy('event_date')
+                ->limit(5)
+                ->get()
+                ->each(fn (Event $e) => $e->syncScheduleDayNumbers())
+            : collect();
+
+        $bookings->each(fn (Booking $b) => $b->events->each(fn (Event $e) => $e->syncScheduleDayNumbers()));
+
         return response()->json([
             'data' => [
                 'profile' => $client,
                 'booking_count' => $client?->bookings()->count() ?? 0,
-                'upcoming_events' => $client
-                    ? Event::with('schedules.vendor')->whereHas('booking', fn ($query) => $query->where('client_id', $client->id))
-                        ->whereDate('event_date', '>=', today())->orderBy('event_date')->limit(5)->get()
-                    : collect(),
+                'upcoming_events' => $upcomingEvents,
                 'recent_bookings' => $bookings,
             ],
         ]);
@@ -81,6 +90,7 @@ class ClientController extends Controller
             $summary['settlement_deadline'] = $summary['settlement_deadline']?->toIso8601String();
             $b->setAttribute('payment_summary', $summary);
 
+            $b->events->each(fn (Event $e) => $e->syncScheduleDayNumbers());
             $schedules = $b->events->flatMap->schedules;
             $b->setAttribute('schedule_progress', [
                 'approved' => $schedules->where('status', 'approved')->count(),
@@ -264,7 +274,9 @@ class ClientController extends Controller
             ->whereHas('booking', fn ($query) => $query->where('client_id', $client->id))
             ->when($request->filled('month'), function ($query) use ($request) {
                 $month = $request->validate(['month' => ['date_format:Y-m']])['month'];
-                $query->whereYear('event_date', substr($month, 0, 4))->whereMonth('event_date', substr($month, 5, 2));
+                $monthStart = \Carbon\Carbon::parse($month . '-01')->startOfMonth();
+                $monthEnd = $monthStart->copy()->endOfMonth();
+                $query->overlappingRange($monthStart, $monthEnd);
             })
             ->orderByDesc('event_date')
             ->get();
@@ -274,6 +286,7 @@ class ClientController extends Controller
             ->keyBy('event_id');
 
         $events->transform(function (Event $event) use ($reviewedMap) {
+            $event->syncScheduleDayNumbers();
             $review = $reviewedMap->get($event->id);
             $event->setAttribute('has_review', $review !== null);
             $event->setAttribute('review', $review);
@@ -387,6 +400,7 @@ class ClientController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'event_type' => ['required', 'string', 'max:100'],
             'event_date' => ['required', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:event_date'],
             'guest_count' => ['required', 'integer', 'min:1', 'max:10000'],
             'package_id' => ['nullable', 'exists:packages,id'],
             'notes' => ['nullable', 'string'],
@@ -395,8 +409,10 @@ class ClientController extends Controller
             'vendors.*.vendor_id' => ['required', 'exists:vendors,id'],
             'vendors.*.activity' => ['required', 'string', 'max:255'],
             'vendors.*.location' => ['nullable', 'string', 'max:255'],
+            'vendors.*.start_date' => ['nullable', 'date_format:Y-m-d'],
+            'vendors.*.end_date' => ['nullable', 'date_format:Y-m-d'],
             'vendors.*.start_time' => ['required', 'date_format:H:i'],
-            'vendors.*.end_time' => ['required', 'date_format:H:i', 'after:vendors.*.start_time'],
+            'vendors.*.end_time' => ['required', 'date_format:H:i'],
             'vendors.*.notes' => ['nullable', 'string'],
             'members' => ['sometimes', 'array'],
             'members.*.member_id' => ['required', 'exists:members,id'],
@@ -412,18 +428,27 @@ class ClientController extends Controller
                 'photo' => $photo,
                 'event_type' => $data['event_type'],
                 'event_date' => $data['event_date'],
+                'end_date' => $data['end_date'] ?? $data['event_date'],
                 'guest_count' => $data['guest_count'],
                 'package_id' => $data['package_id'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'status' => 'pending',
             ]);
             foreach ($data['vendors'] ?? [] as $vendor) {
+                [$startDt, $endDt] = $event->resolveScheduleWindow(
+                    $vendor['start_date'] ?? null,
+                    $vendor['start_time'],
+                    $vendor['end_date'] ?? null,
+                    $vendor['end_time'],
+                    $vendor['activity'] ?? null
+                );
+
                 $event->schedules()->create([
                     'vendor_id' => $vendor['vendor_id'],
                     'activity' => $vendor['activity'],
                     'location' => $vendor['location'] ?? null,
-                    'start_time' => $data['event_date'] . ' ' . $vendor['start_time'],
-                    'end_time' => $data['event_date'] . ' ' . $vendor['end_time'],
+                    'start_time' => $startDt->format('Y-m-d H:i:s'),
+                    'end_time' => $endDt->format('Y-m-d H:i:s'),
                     'notes' => $vendor['notes'] ?? null,
                     'status' => 'pending',
                 ]);
@@ -437,10 +462,21 @@ class ClientController extends Controller
                 ]);
             }
 
+            $minStart = $event->schedules()->min('start_time');
+            $maxEnd = $event->schedules()->max('end_time');
+            if ($minStart || $maxEnd) {
+                $event->update([
+                    'start_time' => $minStart ? \Carbon\Carbon::parse($minStart)->format('H:i:s') : null,
+                    'end_time' => $maxEnd ? \Carbon\Carbon::parse($maxEnd)->format('H:i:s') : null,
+                ]);
+            }
+
             return $event;
         });
 
-        return response()->json(['data' => $event->load(['schedules.vendor', 'eventMembers.member'])], 201);
+        $loaded = $event->load(['schedules.vendor', 'eventMembers.member'])->syncScheduleDayNumbers();
+
+        return response()->json(['data' => $loaded], 201);
     }
 
     public function createBooking(Request $request)
@@ -516,12 +552,19 @@ class ClientController extends Controller
             ]);
             $booking->ensureInvoiceNumber();
 
+            $endDate = $package
+                ? $package->computeEndDate($data['event_date'])
+                : \Carbon\Carbon::parse($data['event_date'])->toDateString();
+
             $event = Event::create([
                 'booking_id' => $booking->id,
                 'package_id' => $package?->id,
                 'name' => 'Pernikahan ' . $client->groom_name . ' & ' . $client->bride_name,
                 'event_type' => 'wedding',
                 'event_date' => $data['event_date'],
+                'end_date' => $endDate,
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
                 'guest_count' => $guestCount,
                 'status' => 'upcoming',
             ]);

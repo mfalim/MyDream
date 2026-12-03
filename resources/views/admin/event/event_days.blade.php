@@ -25,7 +25,8 @@
     @php
         $totalEvents = $events->count();
         $todayEvents = $events->filter(function($e) {
-            return ($e->event_date && $e->event_date->isToday()) || $e->status === 'ongoing';
+            $inRange = $e->event_date && today()->betweenIncluded($e->event_date->copy()->startOfDay(), ($e->end_date ?? $e->event_date)->copy()->endOfDay());
+            return $inRange || $e->status === 'ongoing';
         })->count();
         $upcomingEvents = $events->where('status', 'upcoming')->count();
         $completedEvents = $events->where('status', 'completed')->count();
@@ -95,13 +96,22 @@
         </div>
     </div>
 
+    {{-- Panduan Singkat 3 Peran Tombol Aksi --}}
+    <div class="eventday-role-guide">
+        <span class="role-guide-item"><i class="bi bi-check2-square text-success"></i> <strong>Kontrol Hari H:</strong> Checklist vendor live &amp; absensi kru</span>
+        <span class="role-guide-sep">•</span>
+        <span class="role-guide-item"><i class="bi bi-eye text-primary"></i> <strong>Ringkasan:</strong> Lihat cepat detail acara tanpa pindah halaman</span>
+        <span class="role-guide-sep">•</span>
+        <span class="role-guide-item"><i class="bi bi-sliders text-secondary"></i> <strong>Ubah Setup:</strong> Edit tanggal/durasi, vendor, &amp; penugasan kru</span>
+    </div>
+
     {{-- Event Grid Cards --}}
     <div class="event-grid" id="eventGrid">
         @forelse($events as $event)
             @php
                 $booking = $event->booking;
                 $client = $booking ? $booking->client : null;
-                $leadCoordinatorEm = $event->eventMembers->first(fn($em) => $em->isCoordinator()) ?? $event->eventMembers->first();
+                $leadCoordinatorEm = $event->eventMembers->sortBy(fn($em) => $em->roleRank())->first();
                 $leadCoordinator = $leadCoordinatorEm?->member;
                 $crewCount = $event->eventMembers->filter(fn($em) => !$em->isCoordinator())->count();
 
@@ -120,7 +130,7 @@
                     ? date('H:i', strtotime($effectiveStart)) . ' - ' . date('H:i', strtotime($effectiveEnd)) . ' WIB'
                     : ($effectiveStart ? date('H:i', strtotime($effectiveStart)) . ' WIB' : 'Waktu belum diatur');
 
-                $isLiveToday = ($event->event_date && $event->event_date->isToday()) || $event->status === 'ongoing';
+                $isLiveToday = ($event->event_date && today()->betweenIncluded($event->event_date->copy()->startOfDay(), ($event->end_date ?? $event->event_date)->copy()->endOfDay())) || $event->status === 'ongoing';
                 $cardStatusKey = $isLiveToday ? 'ongoing' : $event->status;
 
                 $searchText = strtolower(
@@ -169,7 +179,10 @@
                     <div class="event-card-meta-top">
                         <div class="event-card-date">
                             <i class="bi bi-calendar3"></i>
-                            {{ $event->event_date ? $event->event_date->format('d M Y') : 'Tanggal belum diatur' }}
+                            {{ $event->event_date ? $event->date_label : 'Tanggal belum diatur' }}
+                            @if ($event->is_multi_day)
+                                <span class="badge bg-light text-dark border ms-1">{{ $event->duration_days }} Hari</span>
+                            @endif
                         </div>
                         @if ($event->event_type)
                             <span class="event-type-pill">
@@ -253,16 +266,26 @@
                     </div>
 
                     {{-- Card Actions --}}
-                    <div class="event-card-actions">
-                        <button type="button" class="btn-wo-primary open-detail-modal-btn" data-event-id="{{ $event->id }}">
-                            <i class="bi bi-eye"></i> Rincian Acara
-                        </button>
-                        <a href="{{ route('admin.events.edit', $event->id) }}" class="btn-icon-soft" title="Edit Acara">
-                            <i class="bi bi-pencil"></i>
-                        </a>
-                        <a href="{{ route('admin.tracking.show', $event->id) }}" class="btn-icon-soft" title="Tracking Checklist & Absensi Kru">
+                    @php
+                        $totalSched = $event->schedules->count();
+                        $doneSched = $event->schedules->where('status', 'approved')->count();
+                    @endphp
+                    <div class="event-card-actions event-card-actions--labeled">
+                        <a href="{{ route('admin.tracking.show', $event->id) }}" class="btn-wo-primary btn-action-tracking" title="Ruang kerja live hari H: centang checklist vendor, ubah jam aktual, dan input absensi kru">
                             <i class="bi bi-check2-square"></i>
+                            <span>Kontrol Hari H</span>
+                            @if ($totalSched > 0)
+                                <span class="action-progress-pill">{{ $doneSched }}/{{ $totalSched }}</span>
+                            @endif
                         </a>
+                        <div class="event-card-subactions">
+                            <button type="button" class="btn-subaction open-detail-modal-btn" data-event-id="{{ $event->id }}" title="Lihat cepat rincian acara, koordinator, kru, dan vendor dalam modal">
+                                <i class="bi bi-eye"></i> Ringkasan
+                            </button>
+                            <a href="{{ route('admin.events.edit', $event->id) }}" class="btn-subaction" title="Edit data master acara: tanggal/durasi multi-hari, paket, vendor, dan tim kru">
+                                <i class="bi bi-sliders"></i> Ubah Setup
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -363,12 +386,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 'Accept': 'application/json'
             }
         })
-        .then(response => response.json())
-        .then(data => {
-            if (data.error) {
-                modalBody.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
-                return;
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.error) {
+                throw new Error(data.error || data.message || `HTTP ${response.status}`);
             }
+            return data;
+        })
+        .then(data => {
 
             const info = data;
             const statusLabel = String(info.status || 'upcoming').toUpperCase();
@@ -529,10 +554,10 @@ document.addEventListener('DOMContentLoaded', function() {
             modalFooter.innerHTML = `
                 <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Tutup</button>
                 <a href="/admin/events/${info.id}/edit" class="btn-wo-outline">
-                    <i class="bi bi-pencil"></i> Edit Acara
+                    <i class="bi bi-sliders"></i> Ubah Setup &amp; Vendor
                 </a>
                 <a href="/admin/tracking/${info.id}" class="btn-wo-primary">
-                    <i class="bi bi-check2-square"></i> Buka Checklist & Absensi Kru
+                    <i class="bi bi-check2-square"></i> Buka Kontrol Hari H (Checklist &amp; Absensi)
                 </a>
             `;
         })

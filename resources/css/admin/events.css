@@ -401,6 +401,27 @@
 }
 
 /* Card Actions */
+.eventday-role-guide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    background: #FCF8F4;
+    border: 1px solid #E8D8CC;
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: #5c4d45;
+}
+.eventday-role-guide .role-guide-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.eventday-role-guide .role-guide-sep {
+    color: #c7b5a8;
+}
 .event-card-actions {
     margin-top: auto;
     display: grid;
@@ -408,6 +429,50 @@
     gap: 8px;
     padding-top: 12px;
     border-top: 1px solid #edf2ef;
+}
+.event-card-actions.event-card-actions--labeled {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.btn-action-tracking {
+    width: 100%;
+    justify-content: center;
+}
+.action-progress-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+}
+.event-card-subactions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.btn-subaction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #d4e0dc;
+    background: #FCF8F4;
+    color: #344b42;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-subaction:hover {
+    background: #F4E4E6;
+    color: #7A1F2B;
+    border-color: #7A1F2B;
 }
 
 /* Buttons */

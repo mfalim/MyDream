@@ -69,11 +69,19 @@
                     aria-label="Cari anggota"
                 >
 
+                @if(request()->filled('division_id'))
+                    <input type="hidden" name="division_id" value="{{ request('division_id') }}">
+                @endif
+
+                @if(request()->filled('status'))
+                    <input type="hidden" name="status" value="{{ request('status') }}">
+                @endif
+
             </form>
 
 
             <select class="member-filter"
-                name="division"
+                name="division_id"
                 data-ajax-auto-submit="true"
                 form="member-filter-form">
 
@@ -81,25 +89,12 @@
                     Semua Divisi
                 </option>
 
-                <option value="show-management"
-                    @selected(request('division') === 'show-management')>
-                    Show & Stage Management
-                </option>
-
-                <option value="client-hospitality"
-                    @selected(request('division') === 'client-hospitality')>
-                    Client & VIP Hospitality
-                </option>
-
-                <option value="av-lighting"
-                    @selected(request('division') === 'av-lighting')>
-                    AV, Lighting & Multimedia
-                </option>
-
-                <option value="logistik-protokoler"
-                    @selected(request('division') === 'logistik-protokoler')>
-                    Logistik & Protokoler
-                </option>
+                @foreach ($divisions as $division)
+                    <option value="{{ $division->id }}"
+                        @selected((int) request('division_id') === $division->id)>
+                        {{ $division->name }}
+                    </option>
+                @endforeach
 
             </select>
 
@@ -138,14 +133,6 @@
                 <input type="hidden"
                     name="q"
                     value="{{ request('q') }}">
-
-                <input type="hidden"
-                    name="division"
-                    value="{{ request('division') }}">
-
-                <input type="hidden"
-                    name="status"
-                    value="{{ request('status') }}">
 
             </form>
 

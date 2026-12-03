@@ -160,7 +160,9 @@
                 <span class="wo-badge wo-badge-neutral">Informasi Acara</span>
                 @if($bookingSummary?->status === 'approved')
                     <h2 class="dh-card-title">{{ $event?->name ?? 'Belum ada acara' }}</h2>
-                    <p class="dh-card-sub">{{ $event?->event_date?->format('d/m/Y') ?? 'Tanggal belum ditentukan' }} · {{ \App\Support\Label::status($event?->status ?? 'Belum tersedia') }}</p>
+                    <p class="dh-card-sub">
+                        {{ $event?->date_label ?? 'Tanggal belum ditentukan' }}@if($event?->is_multi_day) ({{ $event->duration_days }} Hari)@endif · {{ \App\Support\Label::status($event?->status ?? 'Belum tersedia') }}
+                    </p>
                     <div class="dh-event-summary"><i class="bi bi-geo-alt"></i><span>{{ $booking?->venue_name ?? 'Lokasi belum ditentukan' }}<small>{{ $booking?->venue_city ?? '-' }}, {{ $booking?->venue_province ?? '-' }}</small></span></div>
                     <div class="dh-event-summary"><i class="bi bi-calendar-event"></i><span>{{ $bookingEvents->count() }} acara dalam booking</span></div>
                 @else
@@ -189,7 +191,7 @@
                                     <span class="dh-date-box"><strong>{{ $upcomingEvent->event_date?->format('d') }}</strong><small>{{ $upcomingEvent->event_date?->format('M') }}</small></span>
                                     <div class="dh-event-info">
                                         <strong>{{ $upcomingEvent->name }}</strong>
-                                        <span>{{ $upcomingEvent->event_type ? \App\Support\Label::eventType($upcomingEvent->event_type) . ' · ' : '' }}{{ $upcomingEvent->event_date?->format('d/m/Y') }}</span>
+                                        <span>{{ $upcomingEvent->event_type ? \App\Support\Label::eventType($upcomingEvent->event_type) . ' · ' : '' }}{{ $upcomingEvent->date_label }}@if($upcomingEvent->is_multi_day) ({{ $upcomingEvent->duration_days }} Hari)@endif</span>
                                         @if($upcomingEvent->notes)
                                             <span class="dh-event-notes"><i class="bi bi-sticky"></i> {{ $upcomingEvent->notes }}</span>
                                         @endif

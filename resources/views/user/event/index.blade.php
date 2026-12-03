@@ -95,8 +95,13 @@
                                 <div style="text-align:right;">
                                     <p class="tiny muted">Tanggal Acara</p>
                                     <strong style="font-size:1.1rem;">
-                                        {{ $event->event_date?->translatedFormat('d F Y') ?? '-' }}
+                                        {{ $event->date_label }}
                                     </strong>
+                                    @if ($event->is_multi_day)
+                                        <div class="mt-1">
+                                            <span class="badge badge-maroon">{{ $event->duration_days }} Hari</span>
+                                        </div>
+                                    @endif
                                 </div>
 
                             </div>
@@ -165,6 +170,9 @@
 
                                 <div class="mt-3" style="display:flex;flex-direction:column;gap:10px;">
 
+                                    @php
+                                        $event->syncScheduleDayNumbers();
+                                    @endphp
                                     @foreach ($event->schedules->sortBy('start_time') as $schedule)
                                         <div
                                             style="
@@ -177,14 +185,19 @@
                                             background:var(--paper);
                                         ">
 
-                                            <div style="min-width:80px;">
-                                                <strong style="font-size:.85rem;">
+                                            <div style="min-width:110px;">
+                                                @if ($event->is_multi_day)
+                                                    <span class="badge badge-maroon" style="font-size:.7rem;margin-bottom:4px;display:inline-block;">
+                                                        Hari ke-{{ $schedule->day_number }}
+                                                    </span>
+                                                @endif
+                                                <strong style="font-size:.85rem;display:block;">
                                                     {{ $schedule->start_time?->format('H:i') ?? '--:--' }}
                                                 </strong>
 
                                                 @if ($schedule->end_time)
                                                     <p class="tiny muted">
-                                                        {{ $schedule->end_time->format('H:i') }}
+                                                        {{ $schedule->end_time->format('H:i') }}@if ($schedule->is_overnight) (+1 hari)@endif
                                                     </p>
                                                 @endif
                                             </div>

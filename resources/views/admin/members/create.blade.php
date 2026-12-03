@@ -140,7 +140,7 @@
                         </label>
 
                         <select
-                            name="position"
+                            name="position_id"
                             class="form-select-custom"
                             required
                         >
@@ -148,8 +148,8 @@
 
                             @foreach ($positions as $position)
                                 <option
-                                    value="{{ $position->name }}"
-                                    @selected(old('position', $member->position ?? '') === $position->name)
+                                    value="{{ $position->id }}"
+                                    @selected((int) old('position_id', $member->position_id ?? 0) === $position->id)
                                 >
                                     {{ $position->name }}
                                 </option>
@@ -164,15 +164,15 @@
                         </label>
 
                         <select
-                            name="specialization"
+                            name="specialization_id"
                             class="form-select-custom"
                         >
                             <option value="">Pilih spesialisasi</option>
 
                             @foreach ($specializations as $specialization)
                                 <option
-                                    value="{{ $specialization->name }}"
-                                    @selected(old('specialization', $member->specialization ?? '') === $specialization->name)
+                                    value="{{ $specialization->id }}"
+                                    @selected((int) old('specialization_id', $member->specialization_id ?? 0) === $specialization->id)
                                 >
                                     {{ $specialization->name }}
                                 </option>
@@ -188,7 +188,7 @@
                         </label>
 
                         <select
-                            name="division"
+                            name="division_id"
                             class="form-select-custom"
                             required
                         >
@@ -196,10 +196,10 @@
 
                             @foreach ($divisions as $division)
                                 <option
-                                    value="{{ $division }}"
-                                    @selected(old('division', $member->division ?? '') === $division)
+                                    value="{{ $division->id }}"
+                                    @selected((int) old('division_id', $member->division_id ?? 0) === $division->id)
                                 >
-                                    {{ ucwords(str_replace('-', ' ', $division)) }}
+                                    {{ $division->name }}
                                 </option>
                             @endforeach
                         </select>

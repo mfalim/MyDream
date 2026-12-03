@@ -27,31 +27,24 @@ class VendorPortalController extends Controller
         $menunggu = (clone $vendorSchedules)->where('status', 'pending')->count();
         $ditolak = (clone $vendorSchedules)->where('status', 'rejected')->count();
 
-        $acaraHariIni = DB::table('events')
-            ->whereDate('event_date', $today)
-            ->whereExists(function ($query) use ($vendor) {
-                $query->selectRaw('1')
-                    ->from('schedules')
-                    ->whereColumn('schedules.event_id', 'events.id')
-                    ->where('schedules.vendor_id', $vendor->id);
-            })
-            ->count();
+        $acaraHariIni = DB::table('schedules')
+            ->where('vendor_id', $vendor->id)
+            ->whereDate('start_time', '<=', $today)
+            ->whereRaw('DATE(COALESCE(end_time, start_time)) >= ?', [$today])
+            ->distinct('event_id')
+            ->count('event_id');
 
-        $acaraBulanIni = DB::table('events')
-            ->whereBetween('event_date', [$startOfMonth, $endOfMonth])
-            ->whereExists(function ($query) use ($vendor) {
-                $query->selectRaw('1')
-                    ->from('schedules')
-                    ->whereColumn('schedules.event_id', 'events.id')
-                    ->where('schedules.vendor_id', $vendor->id);
-            })
-            ->count();
+        $acaraBulanIni = DB::table('schedules')
+            ->where('vendor_id', $vendor->id)
+            ->whereDate('start_time', '<=', $endOfMonth)
+            ->whereRaw('DATE(COALESCE(end_time, start_time)) >= ?', [$startOfMonth])
+            ->distinct('event_id')
+            ->count('event_id');
 
         $jadwalMendatang = DB::table('schedules')
             ->join('events', 'schedules.event_id', '=', 'events.id')
             ->where('schedules.vendor_id', $vendor->id)
-            ->whereDate('events.event_date', '>=', $today)
-            ->orderBy('events.event_date')
+            ->whereRaw('DATE(COALESCE(schedules.end_time, schedules.start_time)) >= ?', [$today])
             ->orderBy('schedules.start_time')
             ->limit(8)
             ->get([
@@ -62,6 +55,7 @@ class VendorPortalController extends Controller
                 'schedules.status',
                 'events.name as event_name',
                 'events.event_date',
+                'events.end_date',
             ]);
 
         $totalKasMasuk = (float) (clone $vendorSchedules)->sum('paid_amount');
@@ -140,11 +134,9 @@ class VendorPortalController extends Controller
 
         $tanggalAkhir = $tanggalAwal->copy()->endOfMonth();
 
-        $events = DB::table('events')
-            ->whereBetween('event_date', [
-                $tanggalAwal->toDateString(),
-                $tanggalAkhir->toDateString()
-            ])
+        $rawEvents = DB::table('events')
+            ->whereDate('event_date', '<=', $tanggalAkhir->toDateString())
+            ->whereDate('end_date', '>=', $tanggalAwal->toDateString())
             ->whereExists(function ($query) use ($vendor) {
                 $query->selectRaw('1')
                     ->from('schedules')
@@ -153,11 +145,18 @@ class VendorPortalController extends Controller
             })
             ->orderBy('event_date')
             ->orderBy('start_time')
-            ->get()
-            ->groupBy(function ($event) {
-                return Carbon::parse($event->event_date)
-                    ->format('Y-m-d');
-            });
+            ->get();
+
+        $events = collect();
+        foreach ($rawEvents as $ev) {
+            foreach ($ev->datesWithin($tanggalAwal, $tanggalAkhir) as $cursor) {
+                $key = $cursor->format('Y-m-d');
+                if (! $events->has($key)) {
+                    $events->put($key, collect());
+                }
+                $events->get($key)->push($ev);
+            }
+        }
 
         $grid = $this->generateCalendarGrid($tahun, $bulan);
 

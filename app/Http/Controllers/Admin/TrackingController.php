@@ -108,7 +108,7 @@ class TrackingController extends Controller
 
     public function updateScheduleTime(Request $request, $scheduleId)
     {
-        $schedule = Schedule::whereNotNull('vendor_id')->findOrFail($scheduleId);
+        $schedule = Schedule::with('event')->whereNotNull('vendor_id')->findOrFail($scheduleId);
 
         if ($schedule->status !== 'approved') {
             return response()->json([
@@ -118,11 +118,40 @@ class TrackingController extends Controller
         }
 
         $validated = $request->validate([
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'end_date' => 'nullable|date_format:Y-m-d',
             'start_time' => 'required|date_format:H:i',
-            'end_time' => 'nullable|date_format:H:i|after:start_time',
+            'end_time' => 'nullable|date_format:H:i',
         ]);
 
-        $schedule->update($validated);
+        $event = $schedule->event;
+        $defaultDate = $schedule->start_time?->toDateString()
+            ?? $event?->event_date?->toDateString()
+            ?? now()->toDateString();
+
+        $startDate = $validated['start_date'] ?? $defaultDate;
+        $endDate = $validated['end_date'] ?? $startDate;
+
+        [$startDt, $endDt] = $event
+            ? $event->resolveScheduleWindow($startDate, $validated['start_time'], $endDate, $validated['end_time'] ?? null)
+            : [
+                \Carbon\Carbon::parse($startDate . ' ' . $validated['start_time']),
+                ! empty($validated['end_time']) ? \Carbon\Carbon::parse($endDate . ' ' . $validated['end_time']) : null,
+            ];
+
+        $schedule->update([
+            'start_time' => $startDt->format('Y-m-d H:i:s'),
+            'end_time' => $endDt?->format('Y-m-d H:i:s'),
+        ]);
+
+        if ($event) {
+            $minStart = $event->schedules()->min('start_time');
+            $maxEnd = $event->schedules()->max('end_time');
+            $event->update([
+                'start_time' => $minStart ? \Carbon\Carbon::parse($minStart)->format('H:i:s') : $event->start_time,
+                'end_time' => $maxEnd ? \Carbon\Carbon::parse($maxEnd)->format('H:i:s') : $event->end_time,
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -275,15 +304,17 @@ class TrackingController extends Controller
         ]);
     }
 
-        public function updateEventMemberAttendance(Request $request, $eventId, $memberId)
+    public function updateEventMemberAttendance(Request $request, $eventId, $memberId)
     {
-        $eventMember = EventMember::where('event_id', $eventId)
+        $eventMember = EventMember::with('event')->where('event_id', $eventId)
             ->where('member_id', $memberId)
             ->firstOrFail();
 
+        $maxHours = $eventMember->event?->max_attendance_hours ?? 24;
+
         $validated = $request->validate([
             'attendance_status' => 'required|in:present,late,absent',
-            'actual_hours' => 'required|numeric|min:0|max:24',
+            'actual_hours' => 'required|numeric|min:0|max:' . $maxHours,
             'allowance' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:2000',
         ]);

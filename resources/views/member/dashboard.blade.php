@@ -28,7 +28,7 @@
             'hint' => 'Anda sedang off dan tidak muncul di penugasan event baru.',
         ],
     ];
-    $divisionLabel = $member->division ? ucwords(str_replace('-', ' ', $member->division)) : '-';
+    $divisionLabel = $member->division ?: '-';
 @endphp
 
 <body class="member-portal">
@@ -232,11 +232,11 @@
                                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                     <h3 class="event-title">{{ $eventMember->event->name }}</h3>
                                     @if($isCoordinator)
-                                        <span class="pill-badge coord"><i class="bi bi-shield-check"></i> Coordinator Utama Event</span>
+                                        <span class="pill-badge coord"><i class="bi bi-shield-check"></i> Lead Coordinator</span>
                                     @endif
                                 </div>
                                 <div class="event-subtitle">
-                                    <i class="bi bi-calendar3"></i> {{ \Carbon\Carbon::parse($eventMember->event->event_date)->format('d M Y') }}
+                                    <i class="bi bi-calendar3"></i> {{ $eventMember->event->date_label }}@if($eventMember->event->is_multi_day) ({{ $eventMember->event->duration_days }} Hari)@endif
                                     @if($eventMember->event->booking && $eventMember->event->booking->client)
                                         • {{ $eventMember->event->booking->client->groom_name }} & {{ $eventMember->event->booking->client->bride_name }}
                                     @endif
@@ -347,10 +347,10 @@
                                                 @endif
                                                 <small>
                                                     <i class="bi bi-clock"></i>
-                                                    {{ $task->start_time ? \Carbon\Carbon::parse($task->start_time)->format('H:i') : '-' }}
-                                                    @if($task->end_time)
-                                                        - {{ \Carbon\Carbon::parse($task->end_time)->format('H:i') }}
+                                                    @if($eventMember->event?->is_multi_day)
+                                                        <strong>Hari {{ $task->day_number }}</strong> ({{ $task->start_time?->locale('id')->translatedFormat('d M') }}) &bull;
                                                     @endif
+                                                    {{ $task->time_range_label }}
                                                     @if($task->location)
                                                         • <i class="bi bi-geo-alt"></i> {{ $task->location }}
                                                     @endif
@@ -410,8 +410,8 @@
                                             </div>
 
                                             <div>
-                                                <label style="display:block; font-size:0.75rem; color:var(--wo-text-muted); margin-bottom:3px;">Jam Kerja</label>
-                                                <input type="number" step="0.25" min="0" max="24" class="coord-input team-actual-hours"
+                                                <label style="display:block; font-size:0.75rem; color:var(--wo-text-muted); margin-bottom:3px;">Jam Kerja (Maks {{ 24 * ($eventMember->event?->duration_days ?? 1) }}j)</label>
+                                                <input type="number" step="0.25" min="0" max="{{ 24 * ($eventMember->event?->duration_days ?? 1) }}" class="coord-input team-actual-hours"
                                                     value="{{ number_format((float) ($teamEm->actual_hours ?? 0), 2, '.', '') }}"
                                                     {{ $isLocked ? 'disabled' : '' }}>
                                             </div>
@@ -443,12 +443,12 @@
                                     <span><i class="bi bi-people"></i> Rekan Tim di Event Ini</span>
                                 </div>
                                 <div class="team-chips">
-                                    @foreach($eventMember->event->eventMembers as $teamEm)
+                                    @foreach($eventMember->event->eventMembers->sortBy(fn ($em) => $em->roleRank()) as $teamEm)
                                         <span class="team-chip">
                                             <strong>{{ $teamEm->member?->call_sign ?: $teamEm->member?->name }}</strong>
                                             <span style="color: var(--wo-text-muted);">({{ $teamEm->role }})</span>
                                             @if($teamEm->isCoordinator())
-                                                <span class="pill-badge coord" style="padding: 2px 7px; font-size: 0.68rem;">Coordinator</span>
+                                                <span class="pill-badge coord" style="padding: 2px 7px; font-size: 0.68rem;">Lead Coordinator</span>
                                             @endif
                                         </span>
                                     @endforeach

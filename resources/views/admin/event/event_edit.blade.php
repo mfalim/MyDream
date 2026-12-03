@@ -118,8 +118,13 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="wo-label">Tanggal Acara <span class="req">*</span></label>
+                            <label class="wo-label">Tanggal Acara (Mulai) <span class="req">*</span></label>
                             <input type="date" class="wo-control" name="event_date" value="{{ $event->event_date?->format('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="wo-label">Tanggal Selesai <small class="text-muted">(isi bila acara lebih dari 1 hari)</small></label>
+                            <input type="date" class="wo-control" name="end_date" value="{{ ($event->end_date ?? $event->event_date)?->format('Y-m-d') }}">
+                            <small class="text-muted" id="eventDurationInfo">Durasi: {{ $event->duration_days }} hari</small>
                         </div>
                         <div class="col-md-6">
                             <label class="wo-label">Jumlah Tamu Undangan</label>
@@ -265,19 +270,32 @@
                         <div id="packageVendorsList"></div>
                     </div>
 
-                    <div id="customVendorSection" style="display: {{ $event->package_id ? 'none' : 'block' }};">
+                    <div id="customVendorSection" style="display: block;">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
-                                <label class="wo-label mb-0">Daftar Vendor Kustom</label>
-                                <small class="text-muted">Pilih vendor kustom dan tentukan member penanggung jawabnya</small>
+                                <label class="wo-label mb-0" id="customVendorTitle">{{ $event->package_id ? 'Sesi Tambahan Vendor (hari lain, opsional)' : 'Daftar Vendor Kustom' }}</label>
+                                <small class="text-muted">Pilih vendor kustom atau tambahkan sesi hari berikutnya</small>
                             </div>
                             <button type="button" class="wo-btn-add" id="addVendorBtn">
                                 <i class="bi bi-plus-lg"></i> Tambah Vendor
                             </button>
                         </div>
 
+                        @php
+                            $packageVendorIdSet = $event->package ? $event->package->vendors->pluck('id')->all() : [];
+                            $seenPkgVendors = [];
+                            $customRows = $event->package_id
+                                ? $event->schedules->filter(function ($s) use ($packageVendorIdSet, &$seenPkgVendors) {
+                                    if ($s->vendor_id && in_array($s->vendor_id, $packageVendorIdSet) && !isset($seenPkgVendors[$s->vendor_id])) {
+                                        $seenPkgVendors[$s->vendor_id] = true;
+                                        return false;
+                                    }
+                                    return true;
+                                })->values()
+                                : $event->schedules;
+                        @endphp
                         <div class="vendor-list" id="vendorList">
-                            @forelse($event->schedules as $schedule)
+                            @forelse($customRows as $schedule)
                                 <div class="wo-item-row vendor-item">
                                     <div class="row g-2 align-items-end">
                                         <div class="col-md-3">
@@ -325,6 +343,18 @@
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </div>
+                                        <div class="col-12 schedule-day-row" style="display:none;">
+                                            <div class="row g-2">
+                                                <div class="col-md-3">
+                                                    <label class="wo-label">Hari Mulai</label>
+                                                    <select class="wo-select sched-start-date" name="vendor_start_date[]" data-selected="{{ $schedule->start_time?->toDateString() }}"><option value="">Otomatis</option></select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="wo-label">Hari Selesai</label>
+                                                    <select class="wo-select sched-end-date" name="vendor_end_date[]" data-selected="{{ $schedule->end_time?->toDateString() }}"><option value="">Otomatis</option></select>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             @empty
@@ -371,6 +401,18 @@
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </div>
+                                        <div class="col-12 schedule-day-row" style="display:none;">
+                                            <div class="row g-2">
+                                                <div class="col-md-3">
+                                                    <label class="wo-label">Hari Mulai</label>
+                                                    <select class="wo-select sched-start-date" name="vendor_start_date[]"><option value="">Otomatis</option></select>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="wo-label">Hari Selesai</label>
+                                                    <select class="wo-select sched-end-date" name="vendor_end_date[]"><option value="">Otomatis</option></select>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             @endforelse
@@ -390,9 +432,12 @@
 </div>
 
 @php
-    $existingVendorsJson = $event->schedules->keyBy('vendor_id')->map(function ($s) {
+    $existingVendorsJson = $event->schedules->groupBy('vendor_id')->map(function ($group) {
+        $s = $group->sortBy('start_time')->first();
         return [
             'member_id' => $s->member_id,
+            'start_date' => $s->start_time ? \Carbon\Carbon::parse($s->start_time)->toDateString() : '',
+            'end_date' => $s->end_time ? \Carbon\Carbon::parse($s->end_time)->toDateString() : '',
             'start_time' => $s->start_time ? \Carbon\Carbon::parse($s->start_time)->format('H:i') : '09:00',
             'end_time' => $s->end_time ? \Carbon\Carbon::parse($s->end_time)->format('H:i') : '17:00',
             'status' => $s->status ?? 'pending',
@@ -411,6 +456,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     const packageSelect = document.getElementById('packageSelect');
     const customVendorSection = document.getElementById('customVendorSection');
+    const customVendorTitle = document.getElementById('customVendorTitle');
     const packageVendorsDisplay = document.getElementById('packageVendorsDisplay');
     const packageVendorsList = document.getElementById('packageVendorsList');
     const addVendorBtn = document.getElementById('addVendorBtn');
@@ -429,7 +475,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const selectedOption = packageSelect.options[packageSelect.selectedIndex];
 
         if (packageSelect.value) {
-            customVendorSection.style.display = 'none';
             packageVendorsDisplay.style.display = 'block';
 
             const vendors = JSON.parse(selectedOption.getAttribute('data-vendors') || '[]');
@@ -439,6 +484,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (vendors.length > 0) {
                 vendors.forEach(vendor => {
                     const existingVendor = existingVendors[vendor.id];
+                    const startDate = existingVendor && existingVendor.start_date ? existingVendor.start_date : '';
+                    const endDate = existingVendor && existingVendor.end_date ? existingVendor.end_date : '';
                     const startTime = existingVendor && existingVendor.start_time ? existingVendor.start_time : '09:00';
                     const endTime = existingVendor && existingVendor.end_time ? existingVendor.end_time : '17:00';
                     const selectedMemberId = existingVendor && existingVendor.member_id ? Number(existingVendor.member_id) : null;
@@ -480,6 +527,18 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <option value="rejected" ${statusValue === 'rejected' ? 'selected' : ''}>Ditolak</option>
                                     </select>
                                 </div>
+                                <div class="col-12 schedule-day-row" style="display:none;">
+                                    <div class="row g-2">
+                                        <div class="col-md-3">
+                                            <label class="wo-label">Hari Mulai</label>
+                                            <select class="wo-select sched-start-date" name="package_vendor_start_date[]" data-selected="${startDate}"><option value="">Otomatis</option></select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="wo-label">Hari Selesai</label>
+                                            <select class="wo-select sched-end-date" name="package_vendor_end_date[]" data-selected="${endDate}"><option value="">Otomatis</option></select>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -489,9 +548,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             packageVendorsList.innerHTML = vendorHTML;
+            if (window.ScheduleDays) window.ScheduleDays.refresh();
         } else {
-            customVendorSection.style.display = 'block';
             packageVendorsDisplay.style.display = 'none';
+        }
+        if (customVendorTitle) {
+            customVendorTitle.textContent = packageSelect.value ? 'Sesi Tambahan Vendor (hari lain, opsional)' : 'Daftar Vendor Kustom';
         }
     }
 
@@ -505,7 +567,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
         newVendorItem.querySelectorAll('select').forEach(select => {
             if (select.name === 'vendor_status[]') select.value = 'pending';
-            else select.value = '';
+            else {
+                select.value = '';
+                select.dataset.selected = '';
+            }
         });
 
         newVendorItem.querySelectorAll('input').forEach(input => {
@@ -516,6 +581,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         vendorList.appendChild(newVendorItem);
         attachRemoveEvent(newVendorItem.querySelector('.remove-vendor-btn'));
+        if (window.ScheduleDays) window.ScheduleDays.refresh();
     });
 
     function attachRemoveEvent(btn) {
@@ -588,4 +654,5 @@ document.addEventListener('DOMContentLoaded', function() {
     attachTeamMemberSelectionHandlers(document);
 });
 </script>
+@include('admin.event._schedule_days_script')
 @endsection

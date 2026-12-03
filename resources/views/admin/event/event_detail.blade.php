@@ -87,8 +87,14 @@
                                 </div>
                                 <div>
                                     <div class="small text-muted">TANGGAL</div>
-                                    <div class="fw-bold">{{ $event->event_date->format('d F Y') }}</div>
-                                    <div class="small text-muted">{{ $event->event_date->format('l') }}</div>
+                                    <div class="fw-bold">{{ $event->date_label }}</div>
+                                    <div class="small text-muted">
+                                        @if ($event->is_multi_day)
+                                            Durasi {{ $event->duration_days }} hari
+                                        @else
+                                            {{ $event->event_date?->locale('id')->translatedFormat('l') }}
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -163,38 +169,52 @@
                             <i class="bi bi-shop-window text-success"></i> VENDOR REKOMENDASI TERIKAT
                         </h5>
 
-                        @forelse($event->schedules as $schedule)
-                            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
-                                <div class="d-flex align-items-center flex-grow-1">
-                                    <div class="bg-light rounded-3 p-3 me-3">
-                                        <i class="bi bi-briefcase-fill text-muted fs-5"></i>
+                        @php
+                            $groupedSchedules = $event->schedulesByDay();
+                        @endphp
+                        @forelse($groupedSchedules as $dayDate => $daySchedules)
+                            @if ($event->is_multi_day)
+                                @php
+                                    $dayNum = max(1, $event->event_date->copy()->startOfDay()->diffInDays(\Carbon\Carbon::parse($dayDate)->startOfDay(), false) + 1);
+                                @endphp
+                                <div class="px-3 py-2 mb-3 rounded-3 bg-light border-start border-4 border-success">
+                                    <strong class="text-dark">Hari ke-{{ $dayNum }}</strong>
+                                    <span class="text-muted small ms-1">&bull; {{ \Carbon\Carbon::parse($dayDate)->locale('id')->translatedFormat('l, d F Y') }}</span>
+                                </div>
+                            @endif
+
+                            @foreach($daySchedules as $schedule)
+                                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                                    <div class="d-flex align-items-center flex-grow-1">
+                                        <div class="bg-light rounded-3 p-3 me-3">
+                                            <i class="bi bi-briefcase-fill text-muted fs-5"></i>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-bold">{{ $schedule->vendor ? $schedule->vendor->name : ($schedule->activity ?: 'N/A') }}
+                                            </div>
+                                            <div class="small text-muted">
+                                                <i class="bi bi-tag-fill"></i>
+                                                {{ $schedule->vendor && $schedule->vendor->category ? $schedule->vendor->category->name : 'N/A' }}
+                                                @if ($schedule->start_time)
+                                                    | <i class="bi bi-clock"></i>
+                                                    {{ $schedule->time_range_label }}
+                                                @endif
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="flex-grow-1">
-                                        <div class="fw-bold">{{ $schedule->vendor ? $schedule->vendor->name : 'N/A' }}
-                                        </div>
-                                        <div class="small text-muted">
-                                            <i class="bi bi-tag-fill"></i>
-                                            {{ $schedule->vendor && $schedule->vendor->category ? $schedule->vendor->category->name : 'N/A' }}
-                                            @if ($schedule->start_time && $schedule->end_time)
-                                                | <i class="bi bi-clock"></i>
-                                                {{ date('H:i', strtotime($schedule->start_time)) }} -
-                                                {{ date('H:i', strtotime($schedule->end_time)) }}
-                                            @endif
-                                        </div>
+                                    <div>
+                                        @php
+                                            $statusClass =
+                                                [
+                                                    'approved' => 'success',
+                                                    'pending' => 'secondary',
+                                                    'rejected' => 'danger',
+                                                ][$schedule->status] ?? 'secondary';
+                                        @endphp
+                                        <span class="badge bg-{{ $statusClass }}">{{ \App\Support\Label::status($schedule->status) }}</span>
                                     </div>
                                 </div>
-                                <div>
-                                    @php
-                                        $statusClass =
-                                            [
-                                                'approved' => 'success',
-                                                'pending' => 'secondary',
-                                                'rejected' => 'danger',
-                                            ][$schedule->status] ?? 'secondary';
-                                    @endphp
-                                    <span class="badge bg-{{ $statusClass }}">{{ \App\Support\Label::status($schedule->status) }}</span>
-                                </div>
-                            </div>
+                            @endforeach
                         @empty
                             <div class="text-center text-muted py-3">
                                 <i class="bi bi-inbox fs-1 d-block mb-2"></i>
