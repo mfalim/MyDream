@@ -58,7 +58,7 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small" for="availDate">Tanggal Ketersediaan <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold small" for="availDate">Tanggal Mulai Tersedia <span class="text-danger">*</span></label>
                             <input type="date" name="availability_date" id="availDate" class="form-control @error('availability_date') is-invalid @enderror"
                                 value="{{ old('availability_date', optional($package->availability_date)->format('Y-m-d')) }}" required>
                             @error('availability_date')

@@ -87,7 +87,7 @@
                     <div class="package-summary-item">
 
                         <small>
-                            Periode Acara
+                            Mulai Tersedia
                         </small>
 
                         <strong>

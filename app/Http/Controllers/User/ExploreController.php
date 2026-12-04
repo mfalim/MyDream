@@ -12,7 +12,7 @@ class ExploreController extends Controller
     {
         $vendors = Vendor::with('category')->get();
 
-        $packages = Package::with('vendors.category')->get();
+        $packages = Package::availableForBooking()->with('vendors.category')->get();
 
         $categories = $vendors->pluck('category.name')->unique()->filter()->values()->toArray();
 
@@ -46,7 +46,7 @@ class ExploreController extends Controller
 
     public function showPackage($id)
     {
-        $package = Package::with(['vendors.category', 'vendors.photos'])->findOrFail($id);
+        $package = Package::availableForBooking()->with(['vendors.category', 'vendors.photos'])->findOrFail($id);
 
         return view('user.explore.package-detail', [
             'package' => $package,

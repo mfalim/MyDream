@@ -18,8 +18,9 @@ class HomeController extends Controller
         return view('site.home', [
             'vendors' => Vendor::availableForBooking()->with(['category', 'photos'])->latest()->take(4)->get(),
 
-            'packages' => Package::availableForBooking()->with(['vendors.photos'])
-                ->orderByDesc('is_featured')
+            'packages' => Package::availableForBooking()
+                ->where('is_featured', true)
+                ->with(['vendors.photos'])
                 ->latest()
                 ->take(4)
                 ->get(),

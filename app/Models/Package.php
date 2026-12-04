@@ -46,9 +46,9 @@ class Package extends Model
 
     public function getIsActiveAttribute(): bool
     {
-        $availabilityDate = $this->getRawOriginal('availability_date');
+        $vendors = $this->relationLoaded('vendors') ? $this->vendors : $this->vendors()->get();
 
-        return is_string($availabilityDate) && $availabilityDate >= now()->toDateString();
+        return $vendors->isNotEmpty() && ! $vendors->contains(fn ($v) => ! (bool) $v->is_open);
     }
 
     public function getPriceAttribute(): float
@@ -87,6 +87,10 @@ class Package extends Model
     public function scopeAvailableForBooking(Builder $query): Builder
     {
         return $query
+            ->where(function (Builder $q) {
+                $q->whereNull('availability_date')
+                    ->orWhereDate('availability_date', '<=', now()->toDateString());
+            })
             ->whereHas('vendors')
             ->whereDoesntHave('vendors', fn (Builder $vendors) => $vendors->where('is_open', false));
     }

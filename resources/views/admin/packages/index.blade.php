@@ -42,6 +42,9 @@
 
                         <span class="vendor-category">
                             {{ $package->is_active ? 'Aktif' : 'Tidak Aktif' }}
+                            @if ($package->is_featured)
+                                · ★ Pilihan MyDream
+                            @endif
                         </span>
                     </div>
 
@@ -53,7 +56,7 @@
                         </div>
 
                         <div class="vendor-location">
-                            Tersedia sampai: {{ $package->availability_date?->format('d-m-Y') ?: '-' }}
+                            Mulai tersedia: {{ $package->availability_date?->format('d-m-Y') ?: '-' }}
                         </div>
 
                         <div class="vendor-phone">

@@ -85,7 +85,7 @@ class MyDreamContentSeeder extends Seeder
                 'description' => $description,
                 'guest_capacity' => $capacity,
                 'event_period' => 'Sepanjang tahun',
-                'availability_date' => now()->addMonths(12)->toDateString(),
+                'availability_date' => now()->toDateString(),
                 'photo' => $img($photoId),
                 'is_featured' => $featured,
             ]);

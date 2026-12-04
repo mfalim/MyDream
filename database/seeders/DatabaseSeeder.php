@@ -396,7 +396,7 @@ class DatabaseSeeder extends Seeder
                     'description' => $pkg['description'],
                     'guest_capacity' => $pkg['guest_capacity'],
                     'event_period' => 'Sepanjang tahun',
-                    'availability_date' => now()->addMonths(12)->toDateString(),
+                    'availability_date' => now()->toDateString(),
                     'photo' => $pkg['photo'],
                     'is_featured' => $pkg['is_featured'],
                 ]

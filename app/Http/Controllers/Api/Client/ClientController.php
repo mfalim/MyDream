@@ -501,6 +501,15 @@ class ClientController extends Controller
             $package = Package::availableForBooking()->findOrFail($data['package_id']);
             $capacity = $package->guest_capacity;
             abort_if($capacity && $data['guest_count'] > $capacity, 422, 'Guest count exceeds package capacity.');
+
+            if ($package->availability_date) {
+                $availDate = $package->availability_date->toDateString();
+                abort_if(
+                    \Carbon\Carbon::parse($data['event_date'])->toDateString() < $availDate,
+                    422,
+                    'Paket ini baru mulai tersedia pada ' . $package->availability_date->translatedFormat('d F Y') . '.'
+                );
+            }
         } else {
             $availableVendors = Vendor::availableForBooking()
                 ->whereIn('id', $data['vendor_ids'] ?? [])

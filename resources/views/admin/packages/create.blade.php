@@ -43,7 +43,7 @@
                 <div class="mb-4">
 
                     <label class="form-label">
-                        Tanggal Ketersediaan Paket
+                        Tanggal Mulai Tersedia Paket
                     </label>
 
                     <input type="date" name="availability_date" class="form-control"
@@ -159,40 +159,7 @@
                 @endforelse
             </div>
 
-                        Vendor dalam Paket
-                    </label>
-
-                    @forelse($vendors as $vendor)
-
-                        <div class="form-check mb-2">
-
-                            <input class="form-check-input" type="checkbox" name="vendors[]" value="{{ $vendor->id }}"
-                                id="vendor{{ $vendor->id }}">
-
-                            <label class="form-check-label" for="vendor{{ $vendor->id }}">
-
-                                {{ $vendor->name }}
-
-                                <span class="text-muted">
-                                    ({{ $vendor->category?->name ?? '-' }} · Rp {{ number_format($vendor->price, 0, ',', '.') }})
-                                </span>
-
-                            </label>
-
-                        </div>
-
-                    @empty
-
-                        <div class="alert alert-warning">
-                            Belum ada vendor. Tambahkan vendor terlebih dahulu.
-                        </div>
-
-                    @endforelse
-
-                </div>
-
-
-                <button type="submit" class="btn btn-success">
+            <button type="submit" class="btn btn-success">
                     Simpan Paket
                 </button>
 

@@ -46,9 +46,17 @@
                 <div class="space-y-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5">
                     <h2 class="font-display text-lg font-semibold">1. Waktu Acara</h2>
                     <div class="grid gap-4 sm:grid-cols-2">
+                        @php
+                            $tomorrow = now()->addDay()->toDateString();
+                            $pkgStart = ($isPackage && $package?->availability_date) ? $package->availability_date->toDateString() : null;
+                            $minEventDate = ($pkgStart && $pkgStart > $tomorrow) ? $pkgStart : $tomorrow;
+                        @endphp
                         <div>
                             <label for="event_date" class="text-xs font-medium text-ink/60">Tanggal pelaksanaan</label>
-                            <input id="event_date" type="date" name="event_date" value="{{ old('event_date') }}" min="{{ now()->addDay()->toDateString() }}" required class="{{ $field }}">
+                            <input id="event_date" type="date" name="event_date" value="{{ old('event_date') }}" min="{{ $minEventDate }}" required class="{{ $field }}">
+                            @if ($pkgStart && $pkgStart > $tomorrow)
+                                <p class="mt-1 text-xs text-ink/50">Paket ini mulai tersedia pada {{ \Carbon\Carbon::parse($pkgStart)->translatedFormat('d F Y') }}.</p>
+                            @endif
                             @error('event_date') <p class="mt-1 text-xs text-maroon">{{ $message }}</p> @enderror
                         </div>
                         <div>

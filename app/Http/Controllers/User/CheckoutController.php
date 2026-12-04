@@ -197,6 +197,12 @@ class CheckoutController extends Controller
                 ->with('error', 'Keranjang tidak valid.');
         }
 
+        $tomorrow = now()->addDay()->toDateString();
+        $packageStart = ($cart['type'] === 'package' && $package?->availability_date)
+            ? $package->availability_date->toDateString()
+            : null;
+        $minEventDate = ($packageStart && $packageStart > $tomorrow) ? $packageStart : $tomorrow;
+
         $validated = $request->validate([
             'venue_name' => 'required|string|max:255',
             'venue_address' => 'required|string|max:1000',
@@ -204,7 +210,7 @@ class CheckoutController extends Controller
             'venue_province' => 'required|string|in:Jawa Timur',
             'venue_maps' => 'nullable|string|max:1000',
             'guest_count' => 'required|integer|min:1|max:' . $guestCapacity,
-            'event_date' => 'required|date|after:today',
+            'event_date' => 'required|date|after_or_equal:' . $minEventDate,
             'notes' => 'nullable|string|max:1000',
         ], [
             'venue_name.required' => 'Nama venue wajib diisi',
@@ -216,7 +222,9 @@ class CheckoutController extends Controller
             'guest_count.min' => 'Jumlah tamu minimal 1 orang',
             'guest_count.max' => 'Jumlah tamu tidak boleh melebihi kapasitas yang dipilih (:max orang)',
             'event_date.required' => 'Tanggal acara wajib diisi',
-            'event_date.after' => 'Tanggal acara harus setelah hari ini',
+            'event_date.after_or_equal' => ($packageStart && $packageStart > $tomorrow)
+                ? 'Paket ini baru mulai tersedia pada ' . \Carbon\Carbon::parse($packageStart)->translatedFormat('d F Y')
+                : 'Tanggal acara harus setelah hari ini',
         ]);
 
         $packageId = null;
