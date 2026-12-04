@@ -118,13 +118,6 @@ class ClientController extends Controller
 
         if ($latestMidtrans) {
             $latestMidtrans->syncWithMidtrans();
-            if ($latestMidtrans->status !== 'verified') {
-                $latestMidtrans->update([
-                    'status' => 'verified',
-                    'verified_at' => now(),
-                    'transaction_status' => 'settlement',
-                ]);
-            }
             $booking->syncPaymentStatus();
         }
 
@@ -195,15 +188,16 @@ class ClientController extends Controller
                 $previousTx = $existingMidtrans->transaction_status;
 
                 $existingMidtrans->syncWithMidtrans();
+                $existingMidtrans->refresh();
 
                 $updates = [
-                    'bank_info' => 'Midtrans Payment Gateway',
-                    'status' => 'verified',
-                    'verified_at' => $existingMidtrans->verified_at ?? now(),
-                    'transaction_status' => 'settlement',
+                    'bank_info' => $existingMidtrans->bank_info ?: 'Midtrans Payment Gateway',
                 ];
                 if ($proof) {
                     $updates['proof_path'] = $proof;
+                    if ($existingMidtrans->status !== 'verified') {
+                        $updates['status'] = 'pending';
+                    }
                 }
 
                 $existingMidtrans->update($updates);
@@ -211,7 +205,9 @@ class ClientController extends Controller
                     'midtrans_proof_upload',
                     $previousStatus,
                     $previousTx,
-                    'Pembayaran Midtrans dikonfirmasi dan diverifikasi otomatis.'
+                    $existingMidtrans->status === 'verified'
+                        ? 'Pembayaran Midtrans terverifikasi dari gateway.'
+                        : 'Bukti pembayaran dikirim, menunggu verifikasi Admin.'
                 );
                 $booking->syncPaymentStatus();
 
@@ -222,14 +218,12 @@ class ClientController extends Controller
                 'booking_id' => $booking->id,
                 'type' => $data['scheme'],
                 'amount' => $options[$data['scheme']],
-                'method' => 'midtrans',
-                'bank_info' => 'Midtrans Payment Gateway',
-                'status' => 'verified',
-                'verified_at' => now(),
+                'method' => $proof ? 'bank_transfer' : 'midtrans',
+                'bank_info' => $proof ? 'Transfer Bank (Menunggu Verifikasi)' : 'Midtrans Payment Gateway',
+                'status' => 'pending',
                 'proof_path' => $proof,
-                'transaction_status' => 'settlement',
             ]);
-            $payment->recordLifecycleEvent('midtrans_proof_upload', null, null, 'Pembayaran Midtrans dikonfirmasi dan diverifikasi otomatis.');
+            $payment->recordLifecycleEvent('payment_submitted', null, null, 'Pembayaran dikirim, menunggu verifikasi Admin.');
             $booking->syncPaymentStatus();
 
             return $payment;

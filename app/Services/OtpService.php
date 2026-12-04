@@ -163,7 +163,7 @@ class OtpService
 
         $entry['code_mac'] = $this->mac($code);
         $entry['attempts'] = 0;
-        $entry['expires_at'] = $now + self::TTL_SECONDS;
+        $entry['expires_at'] = $now + self::TTL_SECONDS; 
         $entry['resend_at'] = $now + self::RESEND_COOLDOWN;
         $entry['dev_code'] = $this->isLocalLogMailer() ? $code : null;
 

@@ -157,15 +157,24 @@ class GoogleAuthController extends Controller
 
         try {
             $googleUser = Socialite::driver('google')->user();
-        } catch (\Throwable $e) {
+        } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
             try {
                 $googleUser = Socialite::driver('google')->stateless()->user();
             } catch (\Throwable $fallbackException) {
+                report($fallbackException);
+
                 return redirect()->route('login')->with(
                     'error',
                     'Sesi autentikasi Google tidak valid atau telah berakhir. Silakan coba lagi.'
                 );
             }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('login')->with(
+                'error',
+                'Sesi autentikasi Google tidak valid atau telah berakhir. Silakan coba lagi.'
+            );
         }
 
         // Pendekatan 1 (Strict Auth Separation):
